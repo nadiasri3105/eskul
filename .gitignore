@@ -24,3 +24,4 @@ Homestead.yaml
 Thumbs.db
 backup_*.sql
 backup_*.sql
+*.sql
