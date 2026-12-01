@@ -10,6 +10,7 @@ $navByRole = [
         ['route' => 'guardians.index',        'label' => 'Data Wali',          'icon' => 'academic-cap', 'match' => 'guardians.*'],
         ['route' => 'academic-years.index',   'label' => 'Tahun Ajaran',       'icon' => 'calendar',     'match' => 'academic-years.*'],
         ['route' => 'payment-types.index',    'label' => 'Jenis Pembayaran',   'icon' => 'credit-card',  'match' => 'payment-types.*'],
+        ['route' => 'chart-of-accounts.index','label' => 'Bagan Akun',         'icon' => 'book-open',    'match' => 'chart-of-accounts.*'],
         ['route' => 'payment-rates.index',    'label' => 'Tarif',              'icon' => 'currency',     'match' => 'payment-rates.*'],
     ],
     'bendahara' => [

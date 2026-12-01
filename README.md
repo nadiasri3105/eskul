@@ -257,6 +257,24 @@ users ──────────── guardians ─────────
 
 ---
 
+## Bagan Akun (Fase 3, PRD F06)
+
+Model `App\Models\ChartOfAccount` mendeteksi akun yang sudah dipakai di jurnal
+lewat `isUsed()`, yang membaca konstanta nama tabel/kolom di model tersebut:
+
+- `JOURNAL_ENTRIES_TABLE` = `journal_entries`
+- `JOURNAL_LINES_TABLE` = `journal_entry_lines`
+- `JOURNAL_LINES_ACCOUNT_FK` = `chart_of_account_id`
+
+**Penting untuk butir jurnal (Fase 3 berikutnya):** migrasi jurnal WAJIB memakai
+nama tabel dan kolom di atas, atau memperbarui konstanta itu. Jika nama tabel
+jurnal berbeda dan konstanta tidak diperbarui, `isUsed()` akan selalu
+mengembalikan `false` secara diam-diam, sehingga akun yang sudah dipakai di
+jurnal bisa dihapus dan kode/tipenya bisa berubah. Uji dengan
+`php artisan test --filter ChartOfAccountTest` setelah migrasi jurnal dibuat.
+
+---
+
 ## Keamanan
 
 - **CSRF**: Token CSRF otomatis di semua form Livewire.

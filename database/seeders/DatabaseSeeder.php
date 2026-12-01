@@ -37,6 +37,12 @@ class DatabaseSeeder extends Seeder
             DB::table($t)->truncate();
         }
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');
+        // ----------------------------------------------------------------
+        // Chart of accounts (Fase 3 Butir 1). Dijalankan SESUDAH truncate;
+        // chart_of_accounts sengaja TIDAK ada di daftar truncate di atas
+        // agar data pembukuan tidak pernah terhapus.
+        // ----------------------------------------------------------------
+        $this->call(ChartOfAccountsSeeder::class);
 
         // ----------------------------------------------------------------
         // Users
