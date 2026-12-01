@@ -58,6 +58,7 @@ Route::middleware(['auth', 'role:bendahara'])->group(function () {
 
     // Data master
     Route::get('/students',       \App\Livewire\Students\Index::class)->name('students.index');
+    Route::get('/students/promotion', \App\Livewire\Students\Promotion::class)->name('students.promotion');
     Route::get('/classes',        \App\Livewire\Classes\Index::class)->name('classes.index');
     Route::get('/guardians',      \App\Livewire\Guardians\Index::class)->name('guardians.index');
     Route::get('/academic-years', \App\Livewire\AcademicYears\Index::class)->name('academic-years.index');

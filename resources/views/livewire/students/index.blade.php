@@ -17,6 +17,12 @@
                 <option value="aktif">Aktif</option>
                 <option value="tidak_aktif">Tidak Aktif</option>
             </select>
+            <select wire:model.live="filterEntryYear" class="rounded-lg border-slate-300 py-2 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500">
+                <option value="">Semua Angkatan</option>
+                @foreach ($entryYears as $year)
+                    <option value="{{ $year }}">Angkatan {{ $year }}</option>
+                @endforeach
+            </select>
             <button wire:click="create" class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
                 <x-icon name="plus" class="h-4 w-4" /> Tambah Siswa
             </button>
@@ -41,7 +47,7 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($students as $student)
                         <tr class="hover:bg-slate-50">
-                            <td class="px-5 py-3 font-mono text-xs text-slate-600">{{ $student->nis }}</td>
+                            <td class="px-5 py-3 text-xs text-slate-600">{{ $student->nis }}</td>
                             <td class="px-5 py-3 font-medium text-slate-800">{{ $student->name }}</td>
                             <td class="px-5 py-3 text-slate-600">{{ $student->gender }}</td>
                             <td class="px-5 py-3 text-slate-600">{{ $student->class?->name ?? '-' }}</td>
@@ -129,15 +135,22 @@
                 </div>
             </div>
             <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Wali / Orang Tua</label>
-                <div class="max-h-48 overflow-y-auto rounded-lg border border-slate-200 p-2">
-                    @foreach ($guardians as $id => $label)
-                        <label class="flex items-center gap-2 py-1 text-sm text-slate-700">
-                            <input type="checkbox" value="{{ $id }}" wire:model="guardianIds" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">
-                            <span>{{ $label }}</span>
-                        </label>
-                    @endforeach
+                <label class="mb-1 block text-sm font-medium text-slate-700">Wali / Orang Tua (cari dan pilih)</label>
+                <div class="mb-2">
+                    <input wire:model.live.debounce.300ms="guardianSearch" type="search" placeholder="Cari wali berdasarkan nama atau email..."
+                           class="block w-full rounded-lg border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500">
                 </div>
+                <div class="max-h-48 overflow-y-auto rounded-lg border border-slate-200 p-2">
+                    @forelse ($guardianOptions as $option)
+                        <label class="flex items-center gap-2 py-1 text-sm text-slate-700">
+                            <input type="checkbox" value="{{ $option['id'] }}" wire:model="guardianIds" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+                            <span>{{ $option['name'] }} <span class="text-xs text-slate-400">({{ $option['email'] }})</span></span>
+                        </label>
+                    @empty
+                        <p class="py-2 text-sm text-slate-400">Tidak ada wali yang cocok dengan pencarian.</p>
+                    @endforelse
+                </div>
+                @error('guardianIds')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
             </div>
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" @click="open = false" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Batal</button>

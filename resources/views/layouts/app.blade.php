@@ -4,7 +4,8 @@
 $navByRole = [
     'bendahara' => [
         ['route' => 'dashboard.bendahara',  'label' => 'Dashboard',          'icon' => 'home',         'match' => 'dashboard.bendahara'],
-        ['route' => 'students.index',       'label' => 'Data Siswa',         'icon' => 'users',        'match' => 'students.*'],
+        ['route' => 'students.index',       'label' => 'Data Siswa',         'icon' => 'users',        'match' => 'students.index*'],
+        ['route' => 'students.promotion',   'label' => 'Kenaikan Kelas',     'icon' => 'arrow-right',  'match' => 'students.promotion*'],
         ['route' => 'classes.index',        'label' => 'Data Kelas',         'icon' => 'building',     'match' => 'classes.*'],
         ['route' => 'guardians.index',      'label' => 'Data Wali',          'icon' => 'academic-cap', 'match' => 'guardians.*'],
         ['route' => 'academic-years.index', 'label' => 'Tahun Ajaran',       'icon' => 'calendar',     'match' => 'academic-years.*'],

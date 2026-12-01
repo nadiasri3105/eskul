@@ -25,6 +25,9 @@ class Index extends Component
     public ?int $filterClass = null;
 
     #[Url(history: true)]
+    public string $filterEntryYear = '';
+
+    #[Url(history: true)]
     public string $filterStatus = '';
 
     public ?int $editingId = null;
@@ -38,6 +41,7 @@ class Index extends Component
     public string $address = '';
     public string $phone = '';
     public array $guardianIds = [];
+    public string $guardianSearch = '';
     public ?int $deleteId = null;
 
     protected function rules(): array
@@ -59,6 +63,7 @@ class Index extends Component
 
     public function updatingSearch(): void { $this->resetPage(); }
     public function updatingFilterClass(): void { $this->resetPage(); }
+    public function updatingFilterEntryYear(): void { $this->resetPage(); }
     public function updatingFilterStatus(): void { $this->resetPage(); }
 
     public function create(): void
@@ -114,14 +119,50 @@ class Index extends Component
         ];
 
         if ($this->editingId) {
-            $student = Student::findOrFail($this->editingId);
+            $student = Student::with('class')->findOrFail($this->editingId);
+            $oldClassId = $student->class_id;
+            $oldStatus = $student->status;
+            $oldClass = $student->class?->name ?? 'tanpa kelas';
             $student->update($data);
+            $oldGuardianIds = $student->guardians->pluck('id')->all();
             $student->guardians()->sync($this->guardianIds);
             AuditLogger::log('update_student', $student, "Mengubah data siswa {$student->name} ({$student->nis})");
+
+            if (array_map('strval', $oldGuardianIds) !== array_map('strval', $this->guardianIds)) {
+                AuditLogger::log(
+                    'link_student_guardian',
+                    $student,
+                    'Tautan wali siswa '.$student->name." ({$student->nis}) diubah dari ".count($oldGuardianIds)
+                    .' menjadi '.count($this->guardianIds).' wali'
+                );
+            }
+
+            if ($oldClassId !== $student->class_id) {
+                $newClass = $student->fresh()->class?->name ?? 'tanpa kelas';
+                AuditLogger::log(
+                    'update_student_class',
+                    $student,
+                    "Kelas siswa {$student->name} ({$student->nis}) diubah dari {$oldClass} ke {$newClass}"
+                );
+            }
+            if ($oldStatus !== $student->status) {
+                AuditLogger::log(
+                    'update_student_status',
+                    $student,
+                    "Status siswa {$student->name} ({$student->nis}) diubah dari {$oldStatus} ke {$student->status}"
+                );
+            }
         } else {
             $student = Student::create($data);
             $student->guardians()->sync($this->guardianIds);
             AuditLogger::log('create_student', $student, "Menambah data siswa {$student->name} ({$student->nis})");
+            if ($this->guardianIds !== []) {
+                AuditLogger::log(
+                    'link_student_guardian',
+                    $student,
+                    "Siswa {$student->name} ({$student->nis}) ditautkan ke ".count($this->guardianIds).' wali'
+                );
+            }
         }
 
         $this->dispatch('close-modal');
@@ -157,6 +198,7 @@ class Index extends Component
             ->with(['class', 'guardians.user'])
             ->when($this->search, fn ($q) => $q->where('name', 'like', "%{$this->search}%")->orWhere('nis', 'like', "%{$this->search}%"))
             ->when($this->filterClass, fn ($q) => $q->where('class_id', $this->filterClass))
+            ->when($this->filterEntryYear !== '', fn ($q) => $q->where('entry_year', (int) $this->filterEntryYear))
             ->when($this->filterStatus, fn ($q) => $q->where('status', $this->filterStatus))
             ->latest()
             ->paginate(15);
@@ -164,9 +206,35 @@ class Index extends Component
         $classes = SchoolClass::active()->orderBy('name')->get();
         $academicYears = AcademicYear::orderByDesc('name')->get();
         $entryYears = range($this->defaultEntryYear() + 1, $this->defaultEntryYear() - 8);
-        $guardians = Guardian::with('user')->get()->mapWithKeys(fn ($g) => [$g->id => $g->user->name.' ('.$g->user->email.')']);
+        $guardianOptions = $this->guardianOptions();
 
-        return view('livewire.students.index', compact('students', 'classes', 'academicYears', 'entryYears', 'guardians'));
+        return view('livewire.students.index', compact('students', 'classes', 'academicYears', 'entryYears', 'guardianOptions'));
+    }
+
+    /**
+     * Opsi wali untuk penautan: hasil pencarian nama/email, ditambah
+     * wali yang sudah terpilih agar tetap terlihat di form.
+     *
+     * @return \Illuminate\Support\Collection<int, array{id: int, name: string, email: string}>
+     */
+    protected function guardianOptions()
+    {
+        $selected = array_map('intval', $this->guardianIds);
+        $term = trim($this->guardianSearch);
+
+        return Guardian::query()
+            ->join('users', 'users.id', '=', 'guardians.user_id')
+            ->when($term !== '', function ($q) use ($term) {
+                $q->where(function ($q) use ($term) {
+                    $q->where('users.name', 'like', "%{$term}%")
+                        ->orWhere('users.email', 'like', "%{$term}%");
+                });
+            })
+            ->when($selected !== [], fn ($q) => $q->orWhereIn('guardians.id', $selected))
+            ->orderBy('users.name')
+            ->limit(25)
+            ->get(['guardians.id', 'users.name', 'users.email'])
+            ->map(fn ($row) => ['id' => (int) $row->id, 'name' => $row->name, 'email' => $row->email]);
     }
 
     protected function resetForm(): void
@@ -182,6 +250,7 @@ class Index extends Component
         $this->address = '';
         $this->phone = '';
         $this->guardianIds = [];
+        $this->guardianSearch = '';
         $this->resetErrorBag();
     }
 }

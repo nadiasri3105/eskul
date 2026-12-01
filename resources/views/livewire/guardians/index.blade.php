@@ -78,17 +78,9 @@
                     <textarea wire:model="address" rows="2" class="block w-full rounded-lg border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500"></textarea>
                 </div>
             </div>
-            <div>
-                <label class="mb-1 block text-sm font-medium text-slate-700">Link ke Siswa</label>
-                <div class="max-h-52 overflow-y-auto rounded-lg border border-slate-200 p-2">
-                    @foreach ($students as $student)
-                        <label class="flex items-center gap-2 py-1 text-sm text-slate-700">
-                            <input type="checkbox" value="{{ $student->id }}" wire:model="studentIds" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">
-                            <span>{{ $student->name }} — {{ $student->nis }} ({{ $student->class?->name ?? 'tanpa kelas' }})</span>
-                        </label>
-                    @endforeach
-                </div>
-            </div>
+            <p class="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                Penautan wali ke siswa dilakukan lewat form siswa (menu Data Siswa), pada bagian "Wali / Orang Tua".
+            </p>
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" @click="open = false" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Batal</button>
                 <button type="submit" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700" wire:loading.attr="disabled">Simpan</button>

@@ -4,7 +4,6 @@ namespace App\Livewire\Guardians;
 
 use App\Enums\Role;
 use App\Models\Guardian;
-use App\Models\Student;
 use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Validation\Rule;
@@ -28,7 +27,6 @@ class Index extends Component
     public string $phone = '';
     public string $address = '';
     public string $password = '';
-    public array $studentIds = [];
     public ?int $deleteId = null;
 
     protected function rules(): array
@@ -39,8 +37,6 @@ class Index extends Component
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string', 'max:500'],
             'password' => [$this->editingId ? 'nullable' : 'required', 'string', 'min:6'],
-            'studentIds' => ['array'],
-            'studentIds.*' => ['exists:students,id'],
         ];
     }
 
@@ -57,7 +53,7 @@ class Index extends Component
 
     public function edit(int $id): void
     {
-        $guardian = Guardian::with(['user', 'students'])->findOrFail($id);
+        $guardian = Guardian::with('user')->findOrFail($id);
         $this->editingId = $id;
         $this->editingUserId = $guardian->user_id;
         $this->name = $guardian->user->name;
@@ -65,7 +61,6 @@ class Index extends Component
         $this->phone = $guardian->phone ?? '';
         $this->address = $guardian->address ?? '';
         $this->password = '';
-        $this->studentIds = $guardian->students->pluck('id')->map(fn ($v) => (string) $v)->toArray();
         $this->resetErrorBag();
         $this->dispatch('open-modal', name: 'form');
     }
@@ -90,7 +85,6 @@ class Index extends Component
                 'phone' => $this->phone ?: null,
                 'address' => $this->address ?: null,
             ]);
-            $guardian->students()->sync($this->studentIds);
             AuditLogger::log('update_guardian', $guardian, "Mengubah data wali {$user->name}");
         } else {
             $user = User::create([
@@ -105,7 +99,6 @@ class Index extends Component
                 'phone' => $this->phone ?: null,
                 'address' => $this->address ?: null,
             ]);
-            $guardian->students()->sync($this->studentIds);
             AuditLogger::log('create_guardian', $guardian, "Menambah data wali {$user->name}");
         }
 
@@ -142,9 +135,7 @@ class Index extends Component
             ->latest()
             ->paginate(12);
 
-        $students = Student::orderBy('name')->get();
-
-        return view('livewire.guardians.index', compact('guardians', 'students'));
+        return view('livewire.guardians.index', compact('guardians'));
     }
 
     protected function resetForm(): void
@@ -156,7 +147,6 @@ class Index extends Component
         $this->phone = '';
         $this->address = '';
         $this->password = '';
-        $this->studentIds = [];
         $this->resetErrorBag();
     }
 }
