@@ -6,6 +6,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ $title ?? config('app.name') }}</title>
+    <link rel="icon" href="{{ asset('favicon.ico') }}" type="image/x-icon">
+    {{-- Catatan Fase 4: kop laporan PDF (dompdf) akan menampilkan logo dari
+         public/images/logo-eskul.png menggunakan path absolut, bukan asset(). --}}
     <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
     <script>
         tailwind.config = {

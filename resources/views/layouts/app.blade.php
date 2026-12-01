@@ -42,6 +42,7 @@ $roleLabel = auth()->user()->role->label();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ? $title.' — ' : '' }}{{ config('app.name') }}</title>
+    <link rel="icon" href="{{ asset('favicon.ico') }}" type="image/x-icon">
     <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
     <script>
         /**
@@ -131,10 +132,13 @@ $roleLabel = auth()->user()->role->label();
             x-bind:class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
             class="fixed inset-y-0 left-0 z-40 w-64 transform bg-utama-700 text-white transition-transform duration-200 ease-in-out lg:translate-x-0"
         >
-            {{-- Logo / Identitas --}}
+            {{-- Logo di sidebar merah: logo merah harus ditaruh dalam wadah putih agar terlihat (PRD F15) --}}
             <div class="flex h-16 items-center gap-3 border-b border-utama-900/40 px-4">
-                {{-- Logo sekolah placeholder (warna aksen #FFCB03) --}}
-                <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-sedang bg-aksen text-aksen-teks text-sm font-bold">E</div>
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-kecil bg-white p-1 shadow-sm">
+                    <img src="{{ asset('images/logo-eskul.png') }}"
+                         alt="Logo E-Skul"
+                         class="h-full w-full object-contain">
+                </div>
                 <div class="min-w-0 leading-tight">
                     <div class="truncate text-sm font-bold">E-SKUL</div>
                     <div class="truncate text-[11px] text-white/60">SMA Pasundan 4</div>

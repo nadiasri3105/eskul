@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? config('app.name') }}</title>
+    <link rel="icon" href="{{ asset('favicon.ico') }}" type="image/x-icon">
     <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
     <script>
         tailwind.config = {
@@ -41,9 +42,13 @@
         <div class="w-full max-w-md">
             {{-- Header branding --}}
             <div class="mb-5 text-center">
-                {{-- Logo placeholder dengan warna aksen kuning --}}
-                <div class="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-sedang bg-aksen shadow-md">
-                    <span class="text-2xl font-bold text-aksen-teks">E</span>
+                {{-- Logo E-Skul (PRD F15).
+                     Latar halaman merah (utama-700), logo merah tidak terlihat tanpa wadah putih.
+                     Wadah putih 80×80 px, rounded-sedang, padding p-2, shadow-sm. --}}
+                <div class="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-sedang bg-white p-2 shadow-sm">
+                    <img src="{{ asset('images/logo-eskul.png') }}"
+                         alt="Logo E-Skul"
+                         class="h-full w-full object-contain">
                 </div>
                 <h1 class="text-xl font-bold text-white">E-Skul</h1>
                 <p class="mt-0.5 text-[13px] text-white/70">SMA Pasundan 4 · Sistem Informasi SPP</p>

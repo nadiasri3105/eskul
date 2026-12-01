@@ -6,8 +6,10 @@
 
     {{-- ===== HEADER KWITANSI — identitas SMA Pasundan 4 ===== --}}
     <div class="flex items-center gap-4 border-b-4 border-utama-700 pb-5">
-        {{-- Logo placeholder warna aksen kuning --}}
-        <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-sedang bg-aksen text-2xl font-bold text-aksen-teks">E</div>
+        {{-- Logo E-Skul (PRD F15). Kwitansi berlatar putih — logo langsung tanpa wadah tambahan --}}
+        <img src="{{ asset('images/logo-eskul.png') }}"
+             alt="Logo E-Skul"
+             class="h-16 w-16 shrink-0 object-contain">
         <div>
             <h1 class="text-[18px] font-bold text-utama-700">SMA Pasundan 4 Bandung</h1>
             <p class="text-[12px] text-netral-500">Jl. Kebon Jati No. 30, Bandung · Telp. (022) xxxxxxx</p>
