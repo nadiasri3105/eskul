@@ -4,10 +4,10 @@ namespace Tests\Feature;
 
 use App\Livewire\ChartOfAccounts\Index;
 use App\Models\ChartOfAccount;
+use App\Services\AccountingService;
 use Database\Seeders\ChartOfAccountsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\Concerns\SchoolSetup;
 use Tests\TestCase;
@@ -161,37 +161,44 @@ class ChartOfAccountTest extends TestCase
     }
 
     // -------------------------------------------------------------------------
-    // Akun terpakai di jurnal
+    // Akun terpakai di jurnal / transaksi (data nyata: transaksi + jurnal)
     // -------------------------------------------------------------------------
 
+    /**
+     * Akun dipakai transaksi DRAFT sebagai akun kredit: tidak boleh
+     * dihapus, status aktif boleh diubah, dan bisa dihapus lagi
+     * setelah transaksi draftnya dihapus.
+     */
     public function test_used_account_cannot_be_deleted_but_can_be_toggled(): void
     {
         $s = $this->setUpSchool();
         $this->actingAs($s['admin']);
 
+        $kas = ChartOfAccount::create([
+            'code' => '1-1100', 'name' => 'Kas di Bendahara', 'type' => 'aset',
+            'normal_balance' => 'debit', 'is_active' => true,
+        ]);
         $account = ChartOfAccount::create([
             'code' => '4-4200', 'name' => 'Pendapatan Donasi', 'type' => 'pendapatan',
             'normal_balance' => 'kredit', 'is_active' => true,
         ]);
 
-        Schema::create('journal_entry_lines', function ($table) {
-            $table->id();
-            $table->unsignedBigInteger('journal_entry_id');
-            $table->unsignedBigInteger(ChartOfAccount::JOURNAL_LINES_ACCOUNT_FK);
-            $table->decimal('debit', 12, 2)->default(0);
-            $table->decimal('credit', 12, 2)->default(0);
-            $table->timestamps();
-        });
+        $service = app(AccountingService::class);
+        $transaction = null;
 
         try {
-            DB::table('journal_entry_lines')->insert([
-                'journal_entry_id' => 1,
-                ChartOfAccount::JOURNAL_LINES_ACCOUNT_FK => $account->id,
-                'debit' => 0, 'credit' => 150000,
-                'created_at' => now(), 'updated_at' => now(),
-            ]);
+            $transaction = $service->create([
+                'transaction_type' => 'umum',
+                'transaction_date' => '2026-12-10',
+                'description' => 'Penerimaan donasi uji',
+                'amount' => 150000,
+                'debit_account_id' => $kas->id,
+                'credit_account_id' => $account->id,
+            ], $s['bendahara']);
 
+            // Akun terpakai transaksi draft (debit maupun kredit)
             $this->assertTrue($account->isUsed());
+            $this->assertTrue($kas->isUsed());
 
             // Hapus ditolak, data tetap ada
             Livewire::test(Index::class)
@@ -207,36 +214,108 @@ class ChartOfAccountTest extends TestCase
 
             $this->assertFalse((bool) $account->fresh()->is_active);
         } finally {
-            Schema::dropIfExists('journal_entry_lines');
+            if ($transaction?->exists) {
+                DB::table('transactions')->where('id', $transaction->id)->delete();
+            }
         }
     }
 
+    /**
+     * Setelah transaksi draft dihapus, akun yang tadinya terpakai
+     * bisa dihapus kembali (isUsed kembali false).
+     */
+    public function test_used_account_deletable_again_after_draft_transaction_deleted(): void
+    {
+        $s = $this->setUpSchool();
+        $this->actingAs($s['admin']);
+
+        $kas = ChartOfAccount::create([
+            'code' => '1-1100', 'name' => 'Kas di Bendahara', 'type' => 'aset',
+            'normal_balance' => 'debit', 'is_active' => true,
+        ]);
+        $account = ChartOfAccount::create([
+            'code' => '4-4210', 'name' => 'Pendapatan Donasi Uji', 'type' => 'pendapatan',
+            'normal_balance' => 'kredit', 'is_active' => true,
+        ]);
+
+        $service = app(AccountingService::class);
+        $transaction = null;
+
+        try {
+            $transaction = $service->create([
+                'transaction_type' => 'umum',
+                'transaction_date' => '2026-12-11',
+                'description' => 'Penerimaan donasi uji',
+                'amount' => 100000,
+                'debit_account_id' => $kas->id,
+                'credit_account_id' => $account->id,
+            ], $s['bendahara']);
+
+            $this->assertTrue($account->isUsed());
+
+            // Hapus akun ditolak selama draft masih ada
+            Livewire::test(Index::class)
+                ->call('confirmDelete', $account->id)
+                ->call('destroy');
+
+            $this->assertNotNull(ChartOfAccount::find($account->id));
+
+            // Draft dihapus lewat service (draft boleh dihapus)
+            $service->delete($transaction, $s['bendahara']);
+
+            $this->assertFalse($account->fresh()->isUsed());
+            $this->assertFalse($kas->fresh()->isUsed());
+
+            // Sekarang akun bisa dihapus
+            Livewire::test(Index::class)
+                ->call('confirmDelete', $account->id)
+                ->call('destroy');
+
+            $this->assertNull(ChartOfAccount::find($account->id));
+            $this->assertDatabaseMissing('chart_of_accounts', ['code' => '4-4210']);
+        } finally {
+            if ($transaction?->exists) {
+                DB::table('transactions')->where('id', $transaction->id)->delete();
+            }
+        }
+    }
+
+    /**
+     * Akun terpakai jurnal POSTED: kode, tipe, dan saldo normal
+     * terkunci; hanya nama (dan status) yang boleh diubah.
+     */
     public function test_locked_account_cannot_change_code_or_type_but_name_is_allowed(): void
     {
         $s = $this->setUpSchool();
         $this->actingAs($s['admin']);
 
+        $kas = ChartOfAccount::create([
+            'code' => '1-1100', 'name' => 'Kas di Bendahara', 'type' => 'aset',
+            'normal_balance' => 'debit', 'is_active' => true,
+        ]);
         $account = ChartOfAccount::create([
             'code' => '1-1400', 'name' => 'Perlengkapan', 'type' => 'aset',
             'normal_balance' => 'debit', 'is_active' => true,
         ]);
 
-        Schema::create('journal_entry_lines', function ($table) {
-            $table->id();
-            $table->unsignedBigInteger('journal_entry_id');
-            $table->unsignedBigInteger(ChartOfAccount::JOURNAL_LINES_ACCOUNT_FK);
-            $table->decimal('debit', 12, 2)->default(0);
-            $table->decimal('credit', 12, 2)->default(0);
-            $table->timestamps();
-        });
+        $service = app(AccountingService::class);
+        $transaction = null;
 
         try {
-            DB::table('journal_entry_lines')->insert([
-                'journal_entry_id' => 1,
-                ChartOfAccount::JOURNAL_LINES_ACCOUNT_FK => $account->id,
-                'debit' => 50000, 'credit' => 0,
-                'created_at' => now(), 'updated_at' => now(),
-            ]);
+            // Transaksi posted: jurnal dan baris jurnal nyata dibuat.
+            $transaction = $service->create([
+                'transaction_type' => 'umum',
+                'transaction_date' => '2026-12-12',
+                'description' => 'Pembelian perlengkapan',
+                'amount' => 50000,
+                'debit_account_id' => $account->id,
+                'credit_account_id' => $kas->id,
+            ], $s['bendahara']);
+
+            $service->post($transaction, $s['bendahara']);
+
+            $this->assertTrue($account->fresh()->isUsed());
+            $this->assertTrue($account->fresh()->isLocked());
 
             // Ubah kode ditolak
             Livewire::test(Index::class)
@@ -275,7 +354,11 @@ class ChartOfAccountTest extends TestCase
             $this->assertSame('1-1400', $fresh->code);
             $this->assertSame('aset', $fresh->type);
         } finally {
-            Schema::dropIfExists('journal_entry_lines');
+            // Posted tidak boleh lewat model (guard); hapus langsung
+            // per tabel: journal_entries ikut ter-cascade ke barisnya.
+            if ($transaction?->exists) {
+                DB::table('transactions')->where('id', $transaction->id)->delete();
+            }
         }
     }
 

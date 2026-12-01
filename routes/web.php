@@ -84,6 +84,11 @@ Route::middleware(['auth', 'role:bendahara'])->group(function () {
     Route::get('/payments',      \App\Livewire\Payments\Index::class)->name('payments.index');
     Route::get('/verifications', \App\Livewire\Verifications\Index::class)->name('verifications.index');
 
+    // Accounting (Fase 3 Butir 2 — PRD F09/F10)
+    Route::get('/transactions', \App\Livewire\Transactions\Index::class)->name('transactions.index');
+    Route::get('/journals',     \App\Livewire\Journals\Index::class)->name('journals.index');
+    Route::get('/ledger',       \App\Livewire\Ledger\Index::class)->name('ledger.index');
+
     // Reporting & audit
     Route::get('/reports',            \App\Livewire\Reports\Index::class)->name('reports.index');
     Route::get('/reports/income',     \App\Livewire\Reports\Income::class)->name('reports.income');
