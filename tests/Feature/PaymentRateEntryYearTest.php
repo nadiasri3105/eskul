@@ -8,8 +8,10 @@ use App\Models\Invoice;
 use App\Models\PaymentRate;
 use App\Models\SchoolClass;
 use App\Services\InvoiceService;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\Concerns\SchoolSetup;
 use Tests\TestCase;
@@ -193,6 +195,13 @@ class PaymentRateEntryYearTest extends TestCase
         $gradeXi = $makeStudent('20260103', $classXi->id, null);                // XI -> 2025
         $gradeXii = $makeStudent('20260104', $classXii->id, null);              // XII -> 2024
 
+        // Skema final (setelah migrasi langkah b) tidak lagi punya
+        // payment_rates.class_id. Tambahkan sementara kolom warisan lama
+        // supaya jalur backfill tarif berbasis kelas bisa diuji.
+        Schema::table('payment_rates', function (Blueprint $table) {
+            $table->unsignedBigInteger('class_id')->nullable();
+        });
+
         // Tarif lama berbasis kelas (insert langsung; class_id tidak lagi
         // mass-assignable di model).
         $insertRate = fn (int $classId, float $amount) => DB::table('payment_rates')->insertGetId([
@@ -223,5 +232,10 @@ class PaymentRateEntryYearTest extends TestCase
         // Idempoten: run kedua tidak mengubah apa pun.
         $migration->up();
         $this->assertSame(2026, $gradeX->fresh()->entry_year);
+
+        // Bersihkan kolom sementara.
+        Schema::table('payment_rates', function (Blueprint $table) {
+            $table->dropColumn('class_id');
+        });
     }
 }
