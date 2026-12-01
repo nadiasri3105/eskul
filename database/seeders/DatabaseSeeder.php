@@ -109,11 +109,11 @@ class DatabaseSeeder extends Seeder
 
         \App\Models\PaymentRate::create([
             'payment_type_id' => $sppType->id, 'academic_year_id' => $ay->id,
-            'class_id' => null, 'amount' => 250000, 'effective_date' => '2026-07-01', 'is_active' => true,
+            'entry_year' => null, 'amount' => 250000, 'effective_date' => '2026-07-01', 'is_active' => true,
         ]);
         \App\Models\PaymentRate::create([
             'payment_type_id' => $kegiatanType->id, 'academic_year_id' => $ay->id,
-            'class_id' => null, 'amount' => 500000, 'effective_date' => '2026-07-01', 'is_active' => true,
+            'entry_year' => null, 'amount' => 500000, 'effective_date' => '2026-07-01', 'is_active' => true,
         ]);
 
         // ----------------------------------------------------------------
@@ -129,12 +129,15 @@ class DatabaseSeeder extends Seeder
         $addresses = ['Jl. Melati No. 1', 'Jl. Mawar No. 5', 'Jl. Anggrek No. 12', 'Jl. Kenanga No. 8'];
         foreach ($studentNames as $i => [$name, $gender]) {
             $class = $classes[intdiv($i, 4) % 3]; // 4 students per class
+            // Angkatan: X = tahun ajaran berjalan, XI = -1, XII = -2.
+            $offset = ['X' => 0, 'XI' => 1, 'XII' => 2][$class->grade] ?? 0;
             $students->push(Student::create([
                 'nis' => '2026'.str_pad((string) ($i + 1), 4, '0', STR_PAD_LEFT),
                 'name' => $name,
                 'gender' => $gender,
                 'class_id' => $class->id,
                 'academic_year_id' => $ay->id,
+                'entry_year' => 2026 - $offset,
                 'status' => 'aktif',
                 'address' => $addresses[$i % 4],
                 'phone' => '08'.rand(11, 89).str_pad((string) rand(100000, 999999), 8, '0', STR_PAD_LEFT),

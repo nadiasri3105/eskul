@@ -33,6 +33,7 @@ class Index extends Component
     public string $gender = 'L';
     public ?int $class_id = null;
     public ?int $academic_year_id = null;
+    public ?int $entry_year = null;
     public string $status = 'aktif';
     public string $address = '';
     public string $phone = '';
@@ -47,6 +48,7 @@ class Index extends Component
             'gender' => ['required', 'in:L,P'],
             'class_id' => ['nullable', 'exists:classes,id'],
             'academic_year_id' => ['nullable', 'exists:academic_years,id'],
+            'entry_year' => ['required', 'integer', 'min:2000', 'max:2100'],
             'status' => 'required|in:aktif,tidak_aktif',
             'address' => ['nullable', 'string', 'max:500'],
             'phone' => ['nullable', 'string', 'max:30'],
@@ -63,7 +65,16 @@ class Index extends Component
     {
         $this->resetForm();
         $this->academic_year_id = AcademicYear::active()->first()?->id;
+        $this->entry_year = $this->defaultEntryYear();
         $this->dispatch('open-modal', name: 'form');
+    }
+
+    /**
+     * Tahun masuk default: tahun mulai tahun ajaran aktif.
+     */
+    protected function defaultEntryYear(): int
+    {
+        return (int) (AcademicYear::active()->first()?->start_date?->year ?? now()->year);
     }
 
     public function edit(int $id): void
@@ -75,6 +86,7 @@ class Index extends Component
         $this->gender = $student->gender;
         $this->class_id = $student->class_id;
         $this->academic_year_id = $student->academic_year_id;
+        $this->entry_year = $student->entry_year ?? $this->defaultEntryYear();
         $this->status = $student->status;
         $this->address = $student->address ?? '';
         $this->phone = $student->phone ?? '';
@@ -95,6 +107,7 @@ class Index extends Component
             'gender' => $this->gender,
             'class_id' => $this->class_id ?: null,
             'academic_year_id' => $this->academic_year_id ?: null,
+            'entry_year' => (int) $this->entry_year,
             'status' => $this->status,
             'address' => $this->address ?: null,
             'phone' => $this->phone ?: null,
@@ -150,9 +163,10 @@ class Index extends Component
 
         $classes = SchoolClass::active()->orderBy('name')->get();
         $academicYears = AcademicYear::orderByDesc('name')->get();
+        $entryYears = range($this->defaultEntryYear() + 1, $this->defaultEntryYear() - 8);
         $guardians = Guardian::with('user')->get()->mapWithKeys(fn ($g) => [$g->id => $g->user->name.' ('.$g->user->email.')']);
 
-        return view('livewire.students.index', compact('students', 'classes', 'academicYears', 'guardians'));
+        return view('livewire.students.index', compact('students', 'classes', 'academicYears', 'entryYears', 'guardians'));
     }
 
     protected function resetForm(): void
@@ -163,6 +177,7 @@ class Index extends Component
         $this->gender = 'L';
         $this->class_id = null;
         $this->academic_year_id = null;
+        $this->entry_year = null;
         $this->status = 'aktif';
         $this->address = '';
         $this->phone = '';

@@ -220,7 +220,7 @@ users ──────────── guardians ─────────
 | `classes` | Kelas per tahun ajaran |
 | `academic_years` | Tahun ajaran + semester, hanya 1 yang `is_active` |
 | `payment_types` | Jenis pembayaran (SPP, Uang Kegiatan, dll) |
-| `payment_rates` | Tarif per jenis, tahun ajaran, kelas — histori dipertahankan |
+| `payment_rates` | Tarif per jenis, tahun ajaran, angkatan (entry_year) — histori dipertahankan |
 | `invoices` | Tagihan dengan snapshot `amount`, kolom computed `paid_amount`/`remaining_amount`/`status` |
 | `payments` | Transaksi pembayaran (tunai/transfer) dengan `status` pending/verified/rejected |
 | `payment_verifications` | Record verifikasi/penolakan oleh bendahara |

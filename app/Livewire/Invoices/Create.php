@@ -4,7 +4,6 @@ namespace App\Livewire\Invoices;
 
 use App\Models\AcademicYear;
 use App\Models\PaymentType;
-use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Services\InvoiceService;
 use Livewire\Attributes\Layout;
@@ -18,7 +17,7 @@ class Create extends Component
     public ?int $student_id = null;
     public ?int $payment_type_id = null;
     public ?int $academic_year_id = null;
-    public ?int $class_id = null;
+    public ?int $entry_year = null;
     public string $period = '';
     public ?string $due_date = null;
     public string $amount = '';
@@ -33,7 +32,7 @@ class Create extends Component
             'due_date' => ['required', 'date'],
             'amount' => ['nullable', 'numeric', 'min:0.01'],
             'notes' => ['nullable', 'string', 'max:500'],
-            'class_id' => ['nullable', 'exists:classes,id'],
+            'entry_year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
             'student_id' => ['nullable', 'exists:students,id'],
         ];
     }
@@ -63,7 +62,7 @@ class Create extends Component
 
         try {
             if ($this->bulk) {
-                $data['class_id'] = $this->class_id;
+                $data['entry_year'] = $this->entry_year ?: null;
                 $result = $service->generateForPeriod($data, auth()->user());
                 $this->dispatch('notify', type: 'success', message: "Generate tagihan selesai: {$result['created']} dibuat, {$result['skipped']} dilewati.");
             } else {
@@ -85,8 +84,13 @@ class Create extends Component
         $students = Student::active()->orderBy('name')->get();
         $paymentTypes = PaymentType::active()->orderBy('name')->get();
         $academicYears = AcademicYear::orderByDesc('name')->get();
-        $classes = SchoolClass::active()->orderBy('name')->get();
+        $entryYears = range($this->defaultEntryYear() + 1, $this->defaultEntryYear() - 8);
 
-        return view('livewire.invoices.create', compact('students', 'paymentTypes', 'academicYears', 'classes'));
+        return view('livewire.invoices.create', compact('students', 'paymentTypes', 'academicYears', 'entryYears'));
+    }
+
+    protected function defaultEntryYear(): int
+    {
+        return (int) (AcademicYear::active()->first()?->start_date?->year ?? now()->year);
     }
 }

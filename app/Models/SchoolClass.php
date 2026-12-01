@@ -37,11 +37,6 @@ class SchoolClass extends Model
         return $this->hasMany(Student::class, 'class_id');
     }
 
-    public function paymentRates(): HasMany
-    {
-        return $this->hasMany(PaymentRate::class, 'class_id');
-    }
-
     public function scopeActive($query)
     {
         return $query->where('is_active', true);

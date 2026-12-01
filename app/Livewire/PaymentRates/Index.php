@@ -5,7 +5,6 @@ namespace App\Livewire\PaymentRates;
 use App\Models\AcademicYear;
 use App\Models\PaymentRate;
 use App\Models\PaymentType;
-use App\Models\SchoolClass;
 use App\Services\AuditLogger;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -23,7 +22,7 @@ class Index extends Component
     public ?int $editingId = null;
     public ?int $payment_type_id = null;
     public ?int $academic_year_id = null;
-    public ?int $class_id = null;
+    public ?int $entry_year = null;
     public string $amount = '';
     public ?string $effective_date = null;
     public ?string $end_date = null;
@@ -35,7 +34,7 @@ class Index extends Component
         return [
             'payment_type_id' => ['required', 'exists:payment_types,id'],
             'academic_year_id' => ['required', 'exists:academic_years,id'],
-            'class_id' => ['nullable', 'exists:classes,id'],
+            'entry_year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
             'amount' => ['required', 'numeric', 'min:0.01'],
             'effective_date' => ['required', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:effective_date'],
@@ -61,7 +60,7 @@ class Index extends Component
         $this->editingId = $id;
         $this->payment_type_id = $rate->payment_type_id;
         $this->academic_year_id = $rate->academic_year_id;
-        $this->class_id = $rate->class_id;
+        $this->entry_year = $rate->entry_year;
         $this->amount = $rate->amount;
         $this->effective_date = $rate->effective_date?->format('Y-m-d');
         $this->end_date = $rate->end_date?->format('Y-m-d');
@@ -74,12 +73,24 @@ class Index extends Component
     {
         $validated = $this->validate();
         $validated['amount'] = (float) $validated['amount'];
-        $validated['class_id'] = $validated['class_id'] ?: null;
+        $validated['entry_year'] = $validated['entry_year'] ?: null;
         $validated['end_date'] = $validated['end_date'] ?: null;
 
         if ($this->editingId) {
             $rate = PaymentRate::findOrFail($this->editingId);
-            $rate->update($validated);
+
+            // PRD F07: nominal tarif yang sudah dipakai tagihan terkunci.
+            if ($rate->isUsedByInvoices() && $validated['amount'] !== (float) $rate->amount) {
+                $this->addError('amount', 'Nominal tarif tidak dapat diubah karena sudah digunakan pada tagihan yang telah terbit. Nonaktifkan tarif ini dan buat tarif baru untuk nominal yang berbeda.');
+                return;
+            }
+
+            try {
+                $rate->update($validated);
+            } catch (\App\Exceptions\RateLockedException $e) {
+                $this->addError('amount', $e->getMessage());
+                return;
+            }
             AuditLogger::log('update_payment_rate', $rate, "Mengubah tarif {$rate->paymentType->name} menjadi ".number_format($rate->amount, 0, ',', '.'));
         } else {
             $rate = PaymentRate::create($validated);
@@ -111,7 +122,7 @@ class Index extends Component
     public function render()
     {
         $rates = PaymentRate::query()
-            ->with(['paymentType', 'academicYear', 'class'])
+            ->with(['paymentType', 'academicYear'])
             ->when($this->search, function ($q) {
                 $q->whereHas('paymentType', fn ($qt) => $qt->where('name', 'like', "%{$this->search}%"))
                   ->orWhere('amount', 'like', "%{$this->search}%");
@@ -121,9 +132,22 @@ class Index extends Component
 
         $paymentTypes = PaymentType::active()->orderBy('name')->get();
         $academicYears = AcademicYear::orderByDesc('name')->get();
-        $classes = SchoolClass::active()->orderBy('name')->get();
 
-        return view('livewire.payment-rates.index', compact('rates', 'paymentTypes', 'academicYears', 'classes'));
+        return view('livewire.payment-rates.index', compact('rates', 'paymentTypes', 'academicYears'))
+            ->with('entryYears', $this->entryYearOptions());
+    }
+
+    /**
+     * Daftar angkatan (tahun masuk) untuk pilihan form, berbasis tahun
+     * mulai tahun ajaran aktif.
+     *
+     * @return array<int, int>
+     */
+    protected function entryYearOptions(): array
+    {
+        $start = (int) (AcademicYear::active()->first()?->start_date?->year ?? now()->year);
+
+        return range($start + 1, $start - 8);
     }
 
     protected function resetForm(): void
@@ -131,7 +155,7 @@ class Index extends Component
         $this->editingId = null;
         $this->payment_type_id = null;
         $this->academic_year_id = null;
-        $this->class_id = null;
+        $this->entry_year = null;
         $this->amount = '';
         $this->effective_date = null;
         $this->end_date = null;

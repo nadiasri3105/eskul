@@ -19,6 +19,7 @@ class Student extends Model
         'gender',
         'class_id',
         'academic_year_id',
+        'entry_year',
         'status',
         'address',
         'phone',
@@ -28,6 +29,7 @@ class Student extends Model
     {
         return [
             'gender' => 'string',
+            'entry_year' => 'integer',
             'status' => 'string',
         ];
     }

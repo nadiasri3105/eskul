@@ -17,7 +17,7 @@
                     <tr>
                         <th class="px-5 py-3 font-medium">Jenis</th>
                         <th class="px-5 py-3 font-medium">Tahun Ajaran</th>
-                        <th class="px-5 py-3 font-medium">Kelas</th>
+                        <th class="px-5 py-3 font-medium">Angkatan</th>
                         <th class="px-5 py-3 font-medium">Nominal</th>
                         <th class="px-5 py-3 font-medium">Berlaku</th>
                         <th class="px-5 py-3 font-medium">Status</th>
@@ -29,7 +29,7 @@
                         <tr class="hover:bg-slate-50">
                             <td class="px-5 py-3 font-medium text-slate-800">{{ $rate->paymentType->name }}</td>
                             <td class="px-5 py-3 text-slate-600">{{ $rate->academicYear?->name }} ({{ $rate->academicYear?->semester }})</td>
-                            <td class="px-5 py-3 text-slate-600">{{ $rate->class?->name ?? 'Semua Kelas' }}</td>
+                            <td class="px-5 py-3 text-slate-600">{{ $rate->entry_year ? 'Angkatan '.$rate->entry_year : 'Semua Angkatan' }}</td>
                             <td class="px-5 py-3 font-semibold text-slate-800">@rupiah($rate->amount)</td>
                             <td class="px-5 py-3 text-slate-600">{{ $rate->effective_date?->format('d M Y') }}{{ $rate->end_date ? ' — '.$rate->end_date->format('d M Y') : ' …' }}</td>
                             <td class="px-5 py-3">
@@ -79,13 +79,14 @@
                     @error('academic_year_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div>
-                    <label class="mb-1 block text-sm font-medium text-slate-700">Kelas (kosongkan = semua kelas)</label>
-                    <select wire:model="class_id" class="block w-full rounded-lg border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500">
-                        <option value="">Semua Kelas</option>
-                        @foreach ($classes as $class)
-                            <option value="{{ $class->id }}">{{ $class->name }}</option>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Tahun Masuk / Angkatan <span class="text-slate-400 font-normal">(kosongkan = semua angkatan)</span></label>
+                    <select wire:model="entry_year" class="block w-full rounded-lg border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500">
+                        <option value="">Semua Angkatan</option>
+                        @foreach ($entryYears as $year)
+                            <option value="{{ $year }}">Angkatan {{ $year }}</option>
                         @endforeach
                     </select>
+                    @error('entry_year')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="mb-1 block text-sm font-medium text-slate-700">Nominal (Rp) <span class="text-red-500">*</span></label>

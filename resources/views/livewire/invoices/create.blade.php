@@ -32,14 +32,15 @@
                     </div>
                 @else
                     <div class="sm:col-span-2">
-                        <label class="mb-1 block text-[13px] font-medium text-netral-800">Kelas <span class="text-netral-400 font-normal">(kosongkan = semua kelas aktif)</span></label>
-                        <select wire:model="class_id"
+                        <label class="mb-1 block text-[13px] font-medium text-netral-800">Tahun Masuk / Angkatan <span class="text-netral-400 font-normal">(kosongkan = semua angkatan)</span></label>
+                        <select wire:model="entry_year"
                                 class="block w-full rounded-kecil border border-netral-500 py-2 text-[13px] focus:border-2 focus:border-informasi focus:outline-none">
-                            <option value="">Semua Kelas</option>
-                            @foreach ($classes as $class)
-                                <option value="{{ $class->id }}">{{ $class->name }}</option>
+                            <option value="">Semua Angkatan</option>
+                            @foreach ($entryYears as $year)
+                                <option value="{{ $year }}">Angkatan {{ $year }}</option>
                             @endforeach
                         </select>
+                        @error('entry_year')<p class="mt-1 flex items-center gap-1 text-[12px] text-bahaya"><x-icon name="exclamation" class="h-3.5 w-3.5" />{{ $message }}</p>@enderror
                     </div>
                 @endif
 

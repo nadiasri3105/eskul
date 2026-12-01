@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\AcademicYear;
 use App\Models\Invoice;
 use App\Models\PaymentType;
-use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Database\QueryException;
@@ -14,10 +13,14 @@ use Illuminate\Support\Facades\DB;
 class InvoiceService
 {
     /**
-     * Resolve the applicable rate for a payment type / academic year / class.
-     * Prefers a class-specific rate, falling back to a general (class_id NULL) rate.
+     * Resolve the applicable rate for a payment type / academic year /
+     * student entry year (angkatan). Prefers an angkatan-specific rate,
+     * falling back to a general (entry_year NULL) rate.
+     *
+     * PRD F07 / 3.7-22: tarif dipilih berdasarkan tahun ajaran,
+     * jenis pembayaran, dan tahun masuk siswa.
      */
-    public function resolveRate(int $paymentTypeId, int $academicYearId, ?int $classId): ?\App\Models\PaymentRate
+    public function resolveRate(int $paymentTypeId, int $academicYearId, ?int $entryYear): ?\App\Models\PaymentRate
     {
         $today = now()->toDateString();
 
@@ -28,14 +31,14 @@ class InvoiceService
             ->where('effective_date', '<=', $today)
             ->where(fn ($q) => $q->whereNull('end_date')->orWhere('end_date', '>=', $today));
 
-        if ($classId) {
-            $classRate = (clone $base)->where('class_id', $classId)->latest('id')->first();
-            if ($classRate) {
-                return $classRate;
+        if ($entryYear) {
+            $cohortRate = (clone $base)->where('entry_year', $entryYear)->latest('id')->first();
+            if ($cohortRate) {
+                return $cohortRate;
             }
         }
 
-        return (clone $base)->whereNull('class_id')->latest('id')->first();
+        return (clone $base)->whereNull('entry_year')->latest('id')->first();
     }
 
     /**
@@ -63,13 +66,16 @@ class InvoiceService
             }
 
             // Resolve amount: explicit override or snapshot from applicable rate.
+            $rate = null;
             if (isset($data['amount']) && $data['amount'] !== null && $data['amount'] !== '') {
                 $amount = $data['amount'];
             } else {
-                $rate = $this->resolveRate($paymentTypeId, $academicYearId, $student->class_id);
+                $rate = $this->resolveRate($paymentTypeId, $academicYearId, $student->entry_year);
                 if (! $rate) {
+                    $ayName = AcademicYear::find($academicYearId)?->name ?? '-';
+                    $entryLabel = $student->entry_year ? "angkatan {$student->entry_year}" : 'angkatan siswa ini';
                     throw \Illuminate\Validation\ValidationException::withMessages([
-                        'amount' => 'Tarif untuk jenis pembayaran, tahun ajaran, dan kelas ini tidak ditemukan. Silakan tentukan nominal secara manual atau buat tarif terlebih dahulu.',
+                        'amount' => "Tarif untuk jenis pembayaran, tahun ajaran {$ayName}, dan {$entryLabel} tidak ditemukan. Buat tarif untuk angkatan tersebut atau isi nominal secara manual.",
                     ]);
                 }
                 $amount = $rate->amount;
@@ -88,6 +94,7 @@ class InvoiceService
                     'student_id' => $student->id,
                     'payment_type_id' => $paymentTypeId,
                     'academic_year_id' => $academicYearId,
+                    'payment_rate_id' => $rate?->id,
                     'period' => $period,
                     'amount' => $amount,
                     'due_date' => $data['due_date'],
@@ -116,9 +123,9 @@ class InvoiceService
     }
 
     /**
-     * Generate invoices for all active students (optionally limited to a class)
-     * for a given period. Skips students who already have an invoice for that
-     * student/payment_type/period combination.
+     * Generate invoices for all active students (optionally limited to an
+     * angkatan / entry year) for a given period. Skips students who already
+     * have an invoice for that student/payment_type/period combination.
      *
      * @return array{created: int, skipped: int}
      */
@@ -128,11 +135,11 @@ class InvoiceService
         $academicYearId = $data['academic_year_id'];
         $period = $data['period'];
         $dueDate = $data['due_date'];
-        $classId = $data['class_id'] ?? null;
+        $entryYear = $data['entry_year'] ?? null;
 
         $students = Student::query()
             ->where('status', 'aktif')
-            ->when($classId, fn ($q) => $q->where('class_id', $classId))
+            ->when($entryYear, fn ($q) => $q->where('entry_year', $entryYear))
             ->orderBy('name')
             ->get();
 

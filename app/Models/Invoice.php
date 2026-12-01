@@ -17,6 +17,7 @@ class Invoice extends Model
         'student_id',
         'payment_type_id',
         'academic_year_id',
+        'payment_rate_id',
         'period',
         'amount',
         'due_date',
@@ -50,6 +51,11 @@ class Invoice extends Model
     public function academicYear(): BelongsTo
     {
         return $this->belongsTo(AcademicYear::class);
+    }
+
+    public function rate(): BelongsTo
+    {
+        return $this->belongsTo(PaymentRate::class, 'payment_rate_id');
     }
 
     public function createdBy(): BelongsTo

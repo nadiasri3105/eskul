@@ -30,6 +30,7 @@ class StudentStatusTest extends TestCase
             ->set('gender', 'L')
             ->set('class_id', $s['class']->id)
             ->set('academic_year_id', $s['ay']->id)
+            ->set('entry_year', 2026)
             ->set('status', 'tidak_aktif')
             ->call('save')
             ->assertHasNoErrors();
@@ -55,6 +56,7 @@ class StudentStatusTest extends TestCase
                 ->set('gender', 'L')
                 ->set('class_id', $s['class']->id)
                 ->set('academic_year_id', $s['ay']->id)
+                ->set('entry_year', 2026)
                 ->set('status', $legacy)
                 ->call('save')
                 ->assertHasErrors(['status']);

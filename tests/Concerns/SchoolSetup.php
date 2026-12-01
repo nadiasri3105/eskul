@@ -46,12 +46,12 @@ trait SchoolSetup
 
         $student = Student::create([
             'nis' => '20260001', 'name' => 'Andi Saputra', 'gender' => 'L',
-            'class_id' => $class->id, 'academic_year_id' => $ay->id, 'status' => 'aktif',
+            'class_id' => $class->id, 'academic_year_id' => $ay->id, 'entry_year' => 2026, 'status' => 'aktif',
             'address' => 'Jl. A', 'phone' => '081',
         ]);
         $otherStudent = Student::create([
             'nis' => '20260002', 'name' => 'Bunga Citra', 'gender' => 'P',
-            'class_id' => $class->id, 'academic_year_id' => $ay->id, 'status' => 'aktif',
+            'class_id' => $class->id, 'academic_year_id' => $ay->id, 'entry_year' => 2026, 'status' => 'aktif',
         ]);
         $guardian->students()->attach($student->id, ['relationship' => 'Ayah']);
         $otherGuardian->students()->attach($otherStudent->id, ['relationship' => 'Ibu']);

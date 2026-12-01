@@ -32,6 +32,7 @@
                         <th class="px-5 py-3 font-medium">Nama</th>
                         <th class="px-5 py-3 font-medium">L/P</th>
                         <th class="px-5 py-3 font-medium">Kelas</th>
+                        <th class="px-5 py-3 font-medium">Angkatan</th>
                         <th class="px-5 py-3 font-medium">Wali</th>
                         <th class="px-5 py-3 font-medium">Status</th>
                         <th class="px-5 py-3 text-right font-medium">Aksi</th>
@@ -44,6 +45,7 @@
                             <td class="px-5 py-3 font-medium text-slate-800">{{ $student->name }}</td>
                             <td class="px-5 py-3 text-slate-600">{{ $student->gender }}</td>
                             <td class="px-5 py-3 text-slate-600">{{ $student->class?->name ?? '-' }}</td>
+                            <td class="px-5 py-3 text-slate-600">{{ $student->entry_year ? 'Angkatan '.$student->entry_year : '-' }}</td>
                             <td class="px-5 py-3 text-slate-600">{{ $student->guardians->pluck('user.name')->implode(', ') ?: '-' }}</td>
                             <td class="px-5 py-3"><x-status-badge :status="$student->status" type="student" /></td>
                             <td class="px-5 py-3 text-right">
@@ -54,7 +56,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="px-5 py-10 text-center text-sm text-slate-400">Belum ada data siswa sesuai filter.</td></tr>
+                        <tr><td colspan="8" class="px-5 py-10 text-center text-sm text-slate-400">Belum ada data siswa sesuai filter.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -99,13 +101,23 @@
                     </select>
                 </div>
                 <div>
-                    <label class="mb-1 block text-sm font-medium text-slate-700">Tahun Masuk</label>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Tahun Ajaran Terdaftar</label>
                     <select wire:model="academic_year_id" class="block w-full rounded-lg border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500">
                         <option value="">— Pilih —</option>
                         @foreach ($academicYears as $ay)
                             <option value="{{ $ay->id }}">{{ $ay->name }} ({{ $ay->semester }})</option>
                         @endforeach
                     </select>
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-medium text-slate-700">Tahun Masuk (Angkatan) <span class="text-red-500">*</span></label>
+                    <select wire:model="entry_year" class="block w-full rounded-lg border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500">
+                        <option value="">— Pilih —</option>
+                        @foreach ($entryYears as $year)
+                            <option value="{{ $year }}">Angkatan {{ $year }}</option>
+                        @endforeach
+                    </select>
+                    @error('entry_year')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label class="mb-1 block text-sm font-medium text-slate-700">Telepon</label>

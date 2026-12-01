@@ -75,7 +75,7 @@ class InvoiceTest extends TestCase
     }
 
     // -------------------------------------------------------------------------
-    // Changing the tariff does NOT retroactively alter an existing invoice
+    // Changing the tariff of a used rate is rejected; the invoice keeps its snapshot
     // -------------------------------------------------------------------------
 
     public function test_rate_change_does_not_alter_existing_invoice(): void
@@ -85,11 +85,26 @@ class InvoiceTest extends TestCase
         $invoice = $this->createInvoiceForStudent($s, $s['student']->id, '2026-07');
         $this->assertSame('250000.00', (string) $invoice->fresh()->amount);
 
-        // Modify the rate to a new value.
+        // Attempt to modify the used rate's amount — must be rejected (PRD F07).
+        $this->expectException(\App\Exceptions\RateLockedException::class);
         $s['rate']->update(['amount' => 300000]);
+    }
 
-        // The already-created invoice must retain its original amount.
-        $this->assertSame('250000.00', (string) $invoice->fresh()->amount);
+    /**
+     * Bidang non-nominal tetap boleh diubah pada tarif yang terpakai.
+     */
+    public function test_rate_non_amount_fields_still_editable_when_used(): void
+    {
+        $s = $this->setUpSchool();
+        $this->createInvoiceForStudent($s, $s['student']->id, '2026-07');
+
+        $s['rate']->update(['end_date' => '2026-12-31', 'is_active' => false]);
+
+        $this->assertDatabaseHas('payment_rates', [
+            'id' => $s['rate']->id,
+            'amount' => 250000,
+            'is_active' => false,
+        ]);
     }
 
     // -------------------------------------------------------------------------
