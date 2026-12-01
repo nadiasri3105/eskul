@@ -35,6 +35,10 @@ class Index extends Component
     #[Url(history: true)]
     public string $filterStatus = '';
 
+    /** Filter jenis transaksi: umum / spp_tunai / spp_transfer. */
+    #[Url(history: true)]
+    public string $filterType = '';
+
     #[Url(history: true)]
     public string $dateFrom = '';
 
@@ -66,6 +70,11 @@ class Index extends Component
     }
 
     public function updatingFilterStatus(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterType(): void
     {
         $this->resetPage();
     }
@@ -107,6 +116,14 @@ class Index extends Component
     {
         $transaction = Transaction::findOrFail($id);
 
+        // Transaksi SPP otomatis read-only; AccountingService juga
+        // menolak di lapisan bawah (posting guard tetap berlaku).
+        if ($transaction->isSpp()) {
+            $this->dispatch('notify', type: 'error', message: 'Transaksi SPP ('.$transaction->typeLabel().') dibuat otomatis dari pembayaran dan tidak dapat diubah.');
+
+            return;
+        }
+
         // Posted tidak bisa diubah; service juga menolak, ini hanya
         // mencegah form terbuka untuk transaksi terkunci.
         if ($transaction->status === TransactionStatus::Posted) {
@@ -136,6 +153,18 @@ class Index extends Component
         // Validasi awal dengan pesan bahasa Indonesia; validasi
         // sesungguhnya (termasuk akun aktif) tetap di AccountingService.
         $validated = $this->validate($this->formRules(), $this->formMessages(), $this->formAttributes());
+
+        // Transaksi SPP tidak boleh diubah lewat aksi apa pun.
+        if ($this->editingId !== null) {
+            $editing = Transaction::find($this->editingId);
+            if ($editing === null || $editing->isSpp()) {
+                $this->dispatch('notify', type: 'error', message: 'Transaksi SPP dibuat otomatis dari pembayaran dan tidak dapat diubah.');
+                $this->dispatch('close-modal');
+                $this->resetForm();
+
+                return;
+            }
+        }
 
         $data = [
             'transaction_type' => 'umum',
@@ -179,6 +208,18 @@ class Index extends Component
 
     public function confirmDelete(int $id): void
     {
+        $transaction = Transaction::find($id);
+
+        if ($transaction === null) {
+            return;
+        }
+
+        if ($transaction->isSpp()) {
+            $this->dispatch('notify', type: 'error', message: 'Transaksi SPP dibuat otomatis dari pembayaran dan tidak dapat dihapus.');
+
+            return;
+        }
+
         $this->deleteId = $id;
         $this->dispatch('open-modal', name: 'delete');
     }
@@ -188,6 +229,15 @@ class Index extends Component
         $transaction = Transaction::find($this->deleteId);
 
         if ($transaction === null) {
+            $this->dispatch('close-modal');
+            $this->deleteId = null;
+
+            return;
+        }
+
+        // Guard backend: transaksi SPP read-only walau tombol disembunyikan.
+        if ($transaction->isSpp()) {
+            $this->dispatch('notify', type: 'error', message: 'Transaksi SPP dibuat otomatis dari pembayaran dan tidak dapat dihapus.');
             $this->dispatch('close-modal');
             $this->deleteId = null;
 
@@ -207,6 +257,20 @@ class Index extends Component
 
     public function confirmPost(int $id): void
     {
+        $transaction = Transaction::find($id);
+
+        if ($transaction === null) {
+            return;
+        }
+
+        // Transaksi SPP selalu sudah diposting otomatis; jangan pernah
+        // bisa diposting manual.
+        if ($transaction->isSpp() || $transaction->status === TransactionStatus::Posted) {
+            $this->dispatch('notify', type: 'error', message: 'Transaksi ini tidak bisa diposting manual.');
+
+            return;
+        }
+
         $this->postId = $id;
         $this->dispatch('open-modal', name: 'post');
     }
@@ -216,6 +280,14 @@ class Index extends Component
         $transaction = Transaction::find($this->postId);
 
         if ($transaction === null) {
+            $this->dispatch('close-modal');
+            $this->postId = null;
+
+            return;
+        }
+
+        if ($transaction->isSpp()) {
+            $this->dispatch('notify', type: 'error', message: 'Transaksi SPP sudah diposting otomatis saat pembayaran dicatat.');
             $this->dispatch('close-modal');
             $this->postId = null;
 
@@ -238,6 +310,7 @@ class Index extends Component
         $transactions = Transaction::query()
             ->with(['debitAccount', 'creditAccount'])
             ->when($this->filterStatus !== '', fn ($q) => $q->where('status', $this->filterStatus))
+            ->when($this->filterType !== '', fn ($q) => $q->where('transaction_type', $this->filterType))
             ->when($this->dateFrom !== '', fn ($q) => $q->where('transaction_date', '>=', $this->dateFrom))
             ->when($this->dateTo !== '', fn ($q) => $q->where('transaction_date', '<=', $this->dateTo))
             ->when($this->search !== '', function ($q) {

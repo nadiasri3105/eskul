@@ -13,6 +13,13 @@
                 <option value="draft">Draft</option>
                 <option value="posted">Posted</option>
             </select>
+            <select wire:model.live="filterType"
+                    class="w-full rounded-sedang border-netral-300 px-3 py-2 text-dasar shadow-sm focus:border-utama-500 focus:ring-utama-500 sm:w-40">
+                <option value="">Semua Jenis</option>
+                <option value="umum">Umum</option>
+                <option value="spp_tunai">SPP Tunai</option>
+                <option value="spp_transfer">SPP Transfer</option>
+            </select>
             <input wire:model.live.debounce.300ms="dateFrom" type="date" title="Periode dari"
                    class="w-full rounded-sedang border-netral-300 px-3 py-2 text-dasar shadow-sm focus:border-utama-500 focus:ring-utama-500 sm:w-40">
             <span class="hidden items-center text-netral-400 sm:flex">s/d</span>
@@ -31,6 +38,7 @@
                 <thead class="bg-netral-100 text-left text-keterangan uppercase text-netral-500">
                     <tr>
                         <th class="px-4 py-3 font-medium">Nomor Bukti</th>
+                        <th class="px-4 py-3 font-medium">Jenis</th>
                         <th class="px-4 py-3 font-medium">Tanggal</th>
                         <th class="px-4 py-3 font-medium">Keterangan</th>
                         <th class="px-4 py-3 font-medium">Akun Debit</th>
@@ -44,6 +52,13 @@
                     @forelse ($transactions as $transaction)
                         <tr class="hover:bg-netral-50">
                             <td class="px-4 py-3 font-medium text-netral-800">{{ $transaction->transaction_number }}</td>
+                            <td class="px-4 py-3">
+                                @if ($transaction->isSpp())
+                                    <span class="inline-flex items-center rounded-lencana bg-utama-50 px-2.5 py-0.5 text-keterangan font-medium text-utama-700">{{ $transaction->typeLabel() }}</span>
+                                @else
+                                    <span class="inline-flex items-center rounded-lencana bg-netral-100 px-2.5 py-0.5 text-keterangan font-medium text-netral-600">Umum</span>
+                                @endif
+                            </td>
                             <td class="px-4 py-3 text-netral-600">{{ $transaction->transaction_date->format('d/m/Y') }}</td>
                             <td class="max-w-xs truncate px-4 py-3 text-netral-600" title="{{ $transaction->description }}">{{ $transaction->description }}</td>
                             <td class="px-4 py-3 text-netral-600">{{ $transaction->debitAccount?->code }} {{ $transaction->debitAccount?->name }}</td>
@@ -58,10 +73,15 @@
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <div class="flex justify-end gap-1">
-                                    @if ($transaction->status === \App\Enums\TransactionStatus::Draft)
+                                    @if ($transaction->status === \App\Enums\TransactionStatus::Draft && ! $transaction->isSpp())
                                         <button wire:click="edit({{ $transaction->id }})" class="rounded-kecil p-1.5 text-netral-500 hover:bg-utama-50 hover:text-utama-700" title="Ubah draft"><x-icon name="pencil" class="h-4 w-4" /></button>
                                         <button wire:click="confirmPost({{ $transaction->id }})" class="rounded-kecil p-1.5 text-sukses hover:bg-sukses-bg" title="Posting ke jurnal"><x-icon name="check" class="h-4 w-4" /></button>
                                         <button wire:click="confirmDelete({{ $transaction->id }})" class="rounded-kecil p-1.5 text-netral-500 hover:bg-bahaya-bg hover:text-bahaya" title="Hapus draft"><x-icon name="trash" class="h-4 w-4" /></button>
+                                    @elseif ($transaction->isSpp())
+                                        {{-- Transaksi SPP otomatis: read-only, tidak ada tombol ubah/hapus. --}}
+                                        <span class="inline-flex items-center gap-1 text-keterangan text-netral-400" title="Transaksi SPP otomatis — tidak dapat diubah atau dihapus">
+                                            <x-icon name="shield" class="h-4 w-4" /> SPP
+                                        </span>
                                     @else
                                         <a href="{{ route('journals.index') }}" class="rounded-kecil p-1.5 text-netral-500 hover:bg-netral-100 hover:text-netral-700" title="Sudah diposting — lihat di Jurnal Umum">
                                             <x-icon name="eye" class="h-4 w-4" />
@@ -71,7 +91,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="8" class="px-4 py-10 text-center text-dasar text-netral-400">Belum ada transaksi yang cocok dengan filter.</td></tr>
+                        <tr><td colspan="9" class="px-4 py-10 text-center text-dasar text-netral-400">Belum ada transaksi yang cocok dengan filter.</td></tr>
                     @endforelse
                 </tbody>
             </table>

@@ -1,8 +1,8 @@
 <div>
     {{-- ===== FORM CATAT PEMBAYARAN TUNAI ===== --}}
     <div class="mb-5 rounded-sedang border border-netral-300 bg-white p-5 shadow-menu">
-        <h2 class="mb-1 text-[14px] font-semibold text-netral-800">Catat Pembayaran Tunai</h2>
-        <p class="mb-4 text-[12px] text-netral-500">Cari tagihan yang belum lunas, masukkan nominal, lalu simpan.</p>
+        <h2 class="mb-1 text-[14px] font-semibold text-netral-800">Catat Pembayaran Tunai SPP</h2>
+        <p class="mb-4 text-[12px] text-netral-500">Cari tagihan yang belum lunas. Nominal dibayar penuh sebesar sisa tagihan; tidak ada input nominal.</p>
 
         @if (! $selectedInvoice)
             <div class="relative mb-3">
@@ -50,31 +50,29 @@
                 </div>
             </div>
 
-            <form wire:submit="recordCashPayment" class="mt-4 space-y-3">
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                        <label class="mb-1 block text-[13px] font-medium text-netral-800">Nominal Pembayaran (Rp) <span class="text-bahaya">*</span></label>
-                        <input wire:model="amount" type="number" min="0" step="500"
-                               class="block w-full rounded-kecil border border-netral-500 px-3 py-2 text-[13px] focus:border-2 focus:border-informasi focus:outline-none"
-                               style="font-variant-numeric:tabular-nums">
-                        @error('amount')<p class="mt-1 flex items-center gap-1 text-[12px] text-bahaya"><x-icon name="exclamation" class="h-3.5 w-3.5" />{{ $message }}</p>@enderror
-                    </div>
-                    <div>
-                        <label class="mb-1 block text-[13px] font-medium text-netral-800">Catatan</label>
-                        <input wire:model="notes" type="text"
-                               class="block w-full rounded-kecil border border-netral-500 px-3 py-2 text-[13px] focus:border-2 focus:border-informasi focus:outline-none">
-                    </div>
+            <form wire:submit="paySppCash" class="mt-4 space-y-3">
+                <div class="rounded-sedang border border-informasi bg-informasi-bg px-3 py-2 text-[12px] text-informasi">
+                    Nominal yang akan dibayar dihitung otomatis dari sisa tagihan:
+                    <span class="font-semibold" style="font-variant-numeric:tabular-nums">Rp {{ number_format($selectedInvoice->remaining_amount, 0, ',', '.') }}</span>
+                    (dibayar penuh, tidak dapat sebagian).
+                </div>
+                <div>
+                    <label class="mb-1 block text-[13px] font-medium text-netral-800">Catatan</label>
+                    <input wire:model="notes" type="text" placeholder="mis. SPP Juli dibayar tunai"
+                           class="block w-full rounded-kecil border border-netral-500 px-3 py-2 text-[13px] focus:border-2 focus:border-informasi focus:outline-none">
                 </div>
                 <div class="flex justify-end">
-                    {{-- Tombol utama: bg utama-700 (MP9) — label spesifik "Simpan Pembayaran" --}}
+                    {{-- Tombol utama: bg utama-700 (MP9). Cegah klik ganda via
+                         wire:loading; pengaman sesungguhnya penolakan server
+                         (sisa tagihan dihitung ulang dengan lock). --}}
                     <button type="submit"
                             class="inline-flex items-center gap-2 rounded-kecil bg-utama-700 px-5 py-2 text-[13px] font-semibold text-white hover:bg-utama-900 transition-colors disabled:bg-netral-100 disabled:text-netral-400"
-                            wire:loading.attr="disabled">
-                        <svg wire:loading wire:target="recordCashPayment" class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                            wire:loading.attr="disabled" wire:target="paySppCash">
+                        <svg wire:loading wire:target="paySppCash" class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
                             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                             <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
                         </svg>
-                        Simpan Pembayaran
+                        Bayar SPP Tunai (Rp {{ number_format($selectedInvoice->remaining_amount, 0, ',', '.') }})
                     </button>
                 </div>
             </form>

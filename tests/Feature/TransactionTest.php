@@ -52,7 +52,7 @@ class TransactionTest extends TestCase
     protected function baseAccounts(): array
     {
         return [
-            'kas' => $this->makeAccount('1-1100', 'Kas di Bendahara', 'aset', 'debit'),
+            'kas' => $this->makeAccount('1-1500', 'Kas di Bendahara', 'aset', 'debit'),
             'pendapatan' => $this->makeAccount('4-4100', 'Pendapatan SPP', 'pendapatan', 'kredit'),
             'beban' => $this->makeAccount('5-5100', 'Beban Operasional', 'beban', 'debit'),
         ];

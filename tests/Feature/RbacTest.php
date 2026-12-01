@@ -107,7 +107,7 @@ class RbacTest extends TestCase
     {
         $s = $this->setUpSchool();
 
-        foreach (['dashboard.bendahara', 'invoices.index', 'invoices.create', 'payments.index', 'verifications.index', 'activity-logs.index'] as $routeName) {
+        foreach (['dashboard.bendahara', 'invoices.index', 'invoices.create', 'payments.index', 'verifications.index', 'transactions.index', 'activity-logs.index'] as $routeName) {
             $this->actingAs($s['admin'])
                 ->get(route($routeName))
                 ->assertForbidden();
@@ -123,10 +123,11 @@ class RbacTest extends TestCase
     }
 
     /**
-     * Aksi pembayaran yang dipanggil langsung ditolak:
-     * komponen dimuat sebagai Bendahara dengan data valid, sesi
-     * berganti ke Admin, lalu recordCashPayment() dipanggil —
-     * 403 dan pembayaran tidak tercatat.
+     * Aksi pembayaran tunai SPP yang dipanggil langsung ditolak:
+     * komponen dimuat sebagai Bendahara dengan tagihan terpilih,
+     * sesi berganti ke Admin, lalu paySppCash() dipanggil —
+     * 403 dan pembayaran tidak tercatat. Nominal dihitung server,
+     * jadi tidak ada input nominal yang perlu diatur.
      */
     public function test_admin_cannot_run_payment_save_action(): void
     {
@@ -136,15 +137,65 @@ class RbacTest extends TestCase
         $this->actingAs($s['bendahara']);
 
         $component = Livewire::test(PaymentsIndex::class)
-            ->set('selectedInvoiceId', $invoice->id)
-            ->set('amount', '100000');
+            ->set('selectedInvoiceId', $invoice->id);
 
         $this->actingAs($s['admin']);
 
-        $component->call('recordCashPayment')->assertStatus(403);
+        $component->call('paySppCash')->assertStatus(403);
 
         $this->assertDatabaseMissing('payments', ['invoice_id' => $invoice->id]);
+        $this->assertDatabaseMissing('transactions', ['transaction_type' => 'spp_tunai']);
         $this->assertSame('unpaid', $invoice->fresh()->status);
+    }
+
+    /**
+     * Kepala Sekolah dan Orang Tua/Wali ditolak di rute pembayaran dan
+     * input transaksi (403) — halaman keuangan operasional milik
+     * bendahara saja.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('nonBendaharaRolesProvider')]
+    public function test_non_bendahara_cannot_access_payment_and_transaction_routes(string $roleKey): void
+    {
+        $s = $this->setUpSchool();
+
+        foreach (['payments.index', 'transactions.index'] as $routeName) {
+            $this->actingAs($s[$roleKey])
+                ->get(route($routeName))
+                ->assertForbidden();
+        }
+    }
+
+    /**
+     * Aksi pembayaran tunai SPP langsung juga ditolak untuk Kepala
+     * Sekolah dan Orang Tua/Wali (pola: mount sah sebagai bendahara,
+     * ganti actingAs, panggil aksi).
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('nonBendaharaRolesProvider')]
+    public function test_non_bendahara_cannot_run_payment_action(string $roleKey): void
+    {
+        $s = $this->setUpSchool();
+        $invoice = $this->createInvoiceForStudent($s, $s['student']->id);
+
+        $this->actingAs($s['bendahara']);
+
+        $component = Livewire::test(PaymentsIndex::class)
+            ->set('selectedInvoiceId', $invoice->id);
+
+        $this->actingAs($s[$roleKey]);
+
+        $component->call('paySppCash')->assertStatus(403);
+
+        $this->assertDatabaseMissing('payments', ['invoice_id' => $invoice->id]);
+        $this->assertDatabaseMissing('transactions', ['transaction_type' => 'spp_tunai']);
+    }
+
+    public static function nonBendaharaRolesProvider(): array
+    {
+        return [
+            'admin' => ['admin'],
+            'kepala_sekolah' => ['kepala'],
+            'orang_tua_wali' => ['waliUser'],
+        ];
     }
 
     // -------------------------------------------------------------------------

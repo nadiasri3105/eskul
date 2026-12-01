@@ -27,8 +27,8 @@ class AccountingService
     /** Percobaan maksimal bila nomor bukti bentrok unique (kompetisi antar proses). */
     public const MAX_NUMBER_ATTEMPTS = 5;
 
-    /** Jenis transaksi yang dikenal (PRD F09: umum + penerimaan SPP tunai). */
-    public const TRANSACTION_TYPES = ['umum', 'spp_tunai'];
+    /** Jenis transaksi yang dikenal (PRD F09: umum + penerimaan SPP tunai/transfer). */
+    public const TRANSACTION_TYPES = ['umum', 'spp_tunai', 'spp_transfer'];
 
     // ---------------------------------------------------------------------
     // Validasi
@@ -109,6 +109,8 @@ class AccountingService
 
     public function update(Transaction $transaction, array $data, User $user): Transaction
     {
+        $this->assertNotSpp($transaction, 'diubah');
+
         if ($transaction->status !== TransactionStatus::Draft) {
             throw new RuntimeException(
                 'Transaksi '.$transaction->transaction_number.' sudah diposting dan tidak dapat diubah. Gunakan mekanisme koreksi transaksi.'
@@ -269,12 +271,29 @@ class AccountingService
         }
     }
 
+    /**
+     * Fase 3 Butir 2 Tahap B — pertahanan kedua: transaksi SPP
+     * (spp_tunai / spp_transfer) dibuat otomatis oleh PaymentService
+     * dan bersifat read-only. Ditolak di service, bukan hanya
+     * disembunyikan tombolnya di UI.
+     */
+    protected function assertNotSpp(Transaction $transaction, string $verb): void
+    {
+        if ($transaction->isSpp()) {
+            throw new RuntimeException(
+                'Transaksi '.$transaction->transaction_number.' ('.$transaction->typeLabel().') dibuat otomatis dari pembayaran dan tidak dapat '.$verb.'.'
+            );
+        }
+    }
+
     // ---------------------------------------------------------------------
     // Delete (hanya draft)
     // ---------------------------------------------------------------------
 
     public function delete(Transaction $transaction, User $user): void
     {
+        $this->assertNotSpp($transaction, 'dihapus');
+
         DB::transaction(function () use ($transaction, $user) {
             $t = Transaction::whereKey($transaction->getKey())
                 ->lockForUpdate()

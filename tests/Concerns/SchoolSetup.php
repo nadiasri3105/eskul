@@ -4,6 +4,7 @@ namespace Tests\Concerns;
 
 use App\Enums\Role;
 use App\Models\AcademicYear;
+use App\Models\ChartOfAccount;
 use App\Models\Guardian;
 use App\Models\PaymentRate;
 use App\Models\PaymentType;
@@ -20,6 +21,8 @@ trait SchoolSetup
      */
     protected function setUpSchool(): array
     {
+        $standardAccounts = $this->ensureStandardAccounts();
+
         $ay = AcademicYear::create([
             'name' => '2026/2027', 'semester' => 'Ganjil',
             'start_date' => '2026-07-01', 'end_date' => '2026-12-31', 'is_active' => true,
@@ -57,7 +60,52 @@ trait SchoolSetup
         $guardian->students()->attach($student->id, ['relationship' => 'Ayah']);
         $otherGuardian->students()->attach($otherStudent->id, ['relationship' => 'Ibu']);
 
-        return compact('ay', 'class', 'sppType', 'rate', 'admin', 'bendahara', 'kepala', 'waliUser', 'otherWaliUser', 'guardian', 'otherGuardian', 'student', 'otherStudent');
+        return compact('ay', 'class', 'sppType', 'rate', 'admin', 'bendahara', 'kepala', 'waliUser', 'otherWaliUser', 'guardian', 'otherGuardian', 'student', 'otherStudent') + $standardAccounts;
+    }
+
+    /**
+     * Akun standar untuk jurnal otomatis SPP (Fase 3 Butir 3).
+     *
+     * Kode sama dengan ChartOfAccountsSeeder: Kas 1-1000, Bank 1-1100,
+     * Pendapatan SPP 4-4000. Dipakai PaymentService saat mencatat SPP
+     * tunai dan memverifikasi transfer, jadi semua test yang memakai
+     * trait ini otomatis punya akun yang dibutuhkan.
+     *
+     * @return array{kas: ChartOfAccount, bank: ChartOfAccount, pendapatanSpp: ChartOfAccount}
+     */
+    protected function ensureStandardAccounts(): array
+    {
+        $kas = ChartOfAccount::updateOrCreate(
+            ['code' => '1-1000'],
+            [
+                'name' => 'Kas',
+                'type' => 'aset',
+                'normal_balance' => ChartOfAccount::normalBalanceFor('aset')->value,
+                'is_active' => true,
+            ],
+        );
+
+        $bank = ChartOfAccount::updateOrCreate(
+            ['code' => '1-1100'],
+            [
+                'name' => 'Bank',
+                'type' => 'aset',
+                'normal_balance' => ChartOfAccount::normalBalanceFor('aset')->value,
+                'is_active' => true,
+            ],
+        );
+
+        $pendapatanSpp = ChartOfAccount::updateOrCreate(
+            ['code' => '4-4000'],
+            [
+                'name' => 'Pendapatan SPP',
+                'type' => 'pendapatan',
+                'normal_balance' => ChartOfAccount::normalBalanceFor('pendapatan')->value,
+                'is_active' => true,
+            ],
+        );
+
+        return compact('kas', 'bank', 'pendapatanSpp');
     }
 
     protected function createInvoiceForStudent(array $s, int $studentId, string $period = '2026-07', ?float $amount = null): \App\Models\Invoice

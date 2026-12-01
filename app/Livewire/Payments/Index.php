@@ -11,17 +11,19 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use RuntimeException;
 
 #[Layout('layouts.app', ['title' => 'Pembayaran'])]
 class Index extends Component
 {
     use RequiresBendahara, WithPagination;
 
-    // Cash recording form
+    // Form pembayaran tunai SPP (Fase 3 Butir 2 Tahap B, opsi A):
+    // nominal TIDAK ada di form — dihitung server dari sisa tagihan
+    // (PaymentService::recordSppCashPayment).
     public string $invoiceSearch = '';
     public ?int $selectedInvoiceId = null;
     public ?Invoice $selectedInvoice = null;
-    public string $amount = '';
     public string $notes = '';
 
     // List filters
@@ -33,15 +35,6 @@ class Index extends Component
 
     #[Url(history: true)]
     public string $filterStatus = '';
-
-    protected function rules(): array
-    {
-        return [
-            'selectedInvoiceId' => ['required', 'exists:invoices,id'],
-            'amount' => ['required', 'numeric', 'min:0.01'],
-            'notes' => ['nullable', 'string', 'max:500'],
-        ];
-    }
 
     public function mount(): void
     {
@@ -57,9 +50,12 @@ class Index extends Component
 
     public function selectInvoice(int $id): void
     {
+        // Hanya tagihan yang masih punya sisa; nominal tetap dihitung
+        // server saat menyimpan, ini hanya pilihan UI.
         $this->selectedInvoiceId = $id;
-        $this->selectedInvoice = Invoice::with(['student.class', 'paymentType'])->find($id);
-        $this->amount = (string) ($this->selectedInvoice?->remaining_amount ?? '');
+        $this->selectedInvoice = Invoice::with(['student.class', 'paymentType'])
+            ->whereIn('status', ['unpaid', 'partial', 'overdue'])
+            ->find($id);
         $this->resetErrorBag();
     }
 
@@ -67,28 +63,47 @@ class Index extends Component
     {
         $this->selectedInvoiceId = null;
         $this->selectedInvoice = null;
-        $this->amount = '';
         $this->notes = '';
         $this->resetErrorBag();
     }
 
-    public function recordCashPayment(PaymentService $service): void
+    /**
+     * Catat pembayaran tunai SPP: penuh sebesar sisa tagihan.
+     *
+     * Nominal dihitung server di dalam PaymentService (lockForUpdate);
+     * client tidak mengirim nominal apa pun. Cegah klik ganda lewat
+     * wire:loading, tetapi pengaman sesungguhnya adalah penolakan
+     * server (sisa <= 0 / tagihan lunas) — bayar kedua ditolak.
+     */
+    public function paySppCash(PaymentService $service): void
     {
-        $this->validate();
+        $this->validate(
+            ['selectedInvoiceId' => ['required', 'integer', 'exists:invoices,id']],
+            [
+                'selectedInvoiceId.required' => 'Pilih tagihan terlebih dahulu.',
+                'selectedInvoiceId.integer' => 'Tagihan tidak valid.',
+                'selectedInvoiceId.exists' => 'Tagihan tidak ditemukan.',
+            ],
+        );
 
         try {
-            $payment = $service->recordCashPayment(
+            $result = $service->recordSppCashPayment(
                 Invoice::findOrFail($this->selectedInvoiceId),
-                (float) $this->amount,
                 auth()->user(),
-                $this->notes ?: null,
+                $this->notes !== '' ? $this->notes : null,
             );
-            $this->dispatch('notify', type: 'success', message: "Pembayaran tunai {$payment->transaction_number} berhasil dicatat.");
+
+            $this->dispatch('notify', type: 'success', message: 'Pembayaran tunai SPP '.$result['payment']->transaction_number.' berhasil dicatat (Rp '.number_format((float) $result['payment']->amount, 0, ',', '.').'), transaksi '.$result['transaction']->transaction_number.' otomatis diposting ke jurnal.');
             $this->clearSelection();
         } catch (ValidationException $e) {
-            throw $e;
-        } catch (\Throwable $e) {
+            foreach ($e->errors() as $messages) {
+                $this->dispatch('notify', type: 'error', message: $messages[0] ?? 'Pembayaran tidak dapat dicatat.');
+            }
+        } catch (RuntimeException $e) {
             $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+            $this->dispatch('notify', type: 'error', message: 'Terjadi kesalahan saat mencatat pembayaran. Coba lagi; bila berulang, hubungi admin.');
         }
     }
 

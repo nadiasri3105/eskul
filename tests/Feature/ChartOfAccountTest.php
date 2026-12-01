@@ -175,7 +175,7 @@ class ChartOfAccountTest extends TestCase
         $this->actingAs($s['admin']);
 
         $kas = ChartOfAccount::create([
-            'code' => '1-1100', 'name' => 'Kas di Bendahara', 'type' => 'aset',
+            'code' => '1-1500', 'name' => 'Kas di Bendahara', 'type' => 'aset',
             'normal_balance' => 'debit', 'is_active' => true,
         ]);
         $account = ChartOfAccount::create([
@@ -230,7 +230,7 @@ class ChartOfAccountTest extends TestCase
         $this->actingAs($s['admin']);
 
         $kas = ChartOfAccount::create([
-            'code' => '1-1100', 'name' => 'Kas di Bendahara', 'type' => 'aset',
+            'code' => '1-1500', 'name' => 'Kas di Bendahara', 'type' => 'aset',
             'normal_balance' => 'debit', 'is_active' => true,
         ]);
         $account = ChartOfAccount::create([
@@ -290,7 +290,7 @@ class ChartOfAccountTest extends TestCase
         $this->actingAs($s['admin']);
 
         $kas = ChartOfAccount::create([
-            'code' => '1-1100', 'name' => 'Kas di Bendahara', 'type' => 'aset',
+            'code' => '1-1500', 'name' => 'Kas di Bendahara', 'type' => 'aset',
             'normal_balance' => 'debit', 'is_active' => true,
         ]);
         $account = ChartOfAccount::create([

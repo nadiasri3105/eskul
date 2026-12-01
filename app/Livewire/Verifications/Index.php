@@ -10,6 +10,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
+use RuntimeException;
 
 #[Layout('layouts.app', ['title' => 'Verifikasi Transfer'])]
 class Index extends Component
@@ -38,6 +39,10 @@ class Index extends Component
             foreach ($e->errors() as $messages) {
                 $this->dispatch('notify', type: 'error', message: $messages[0] ?? 'Validasi gagal.');
             }
+        } catch (RuntimeException $e) {
+            // Mis. kegagalan penomoran bukti transaksi saat verifikasi;
+            // ditampilkan sebagai pesan, bukan error 500.
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
         } catch (\Throwable $e) {
             $this->dispatch('notify', type: 'error', message: $e->getMessage());
         }

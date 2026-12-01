@@ -79,6 +79,30 @@ class Transaction extends Model
     }
 
     // -------------------------------------------------------------------------
+    // Jenis transaksi
+    // -------------------------------------------------------------------------
+
+    /**
+     * Transaksi SPP otomatis (dibuat PaymentService saat mencatat
+     * pembayaran / verifikasi transfer). Read-only: tidak boleh
+     * diubah, dihapus, atau diposting manual oleh pengguna.
+     */
+    public function isSpp(): bool
+    {
+        return in_array($this->transaction_type, ['spp_tunai', 'spp_transfer'], true);
+    }
+
+    /** Label jenis transaksi untuk tampilan. */
+    public function typeLabel(): string
+    {
+        return match ($this->transaction_type) {
+            'spp_tunai' => 'SPP Tunai',
+            'spp_transfer' => 'SPP Transfer',
+            default => 'Umum',
+        };
+    }
+
+    // -------------------------------------------------------------------------
     // Guard status (semua cek memakai status ASLI, bukan status baru)
     // -------------------------------------------------------------------------
 

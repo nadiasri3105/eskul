@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\ChartOfAccount;
 use App\Models\Guardian;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\PaymentVerification;
+use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +15,19 @@ use Illuminate\Validation\ValidationException;
 
 class PaymentService
 {
+    /**
+     * Kode akun standar untuk jurnal otomatis SPP (Fase 3 Butir 3,
+     * PRD F09 + aturan 3.7 nomor 21). Akun diambil server dari
+     * chart_of_accounts memakai kode ini; client tidak pernah
+     * mengirim akun.
+     */
+    public const KAS_CODE = '1-1000';
+
+    public const BANK_CODE = '1-1100';
+
+    public const PENDAPATAN_SPP_CODE = '4-4000';
+
+
     /**
      * Record a cash payment. The payment is verified immediately and the
      * invoice is recalculated. Uses a transaction + row locking to prevent
@@ -104,6 +119,154 @@ class PaymentService
         });
     }
 
+    // ---------------------------------------------------------------------
+    // SPP tunai via Input Transaksi (Fase 3 Butir 3)
+    // ---------------------------------------------------------------------
+
+    /**
+     * Catat SPP tunai penuh untuk SATU tagihan lewat Input Transaksi.
+     *
+     * Nominal TIDAK diterima dari client: sisa tagihan dihitung server
+     * di dalam DB::transaction dengan lockForUpdate. Satu tagihan per
+     * transaksi; cicilan tunai tidak lewat jalur ini (PRD F09:
+     * "pembayaran sebagian tidak berlaku untuk input tunai").
+     *
+     * Semua dalam satu transaksi database (pemanggilan bersarang
+     * memakai savepoint): payment tunai terverifikasi + recalculate
+     * + transaksi spp_tunai + posting jurnal, atau tidak sama sekali.
+     *
+     * @param  int|null  $expectedStudentId  Bila diisi, tagihan harus
+     *   milik siswa ini (validasi pilihan siswa di UI).
+     * @param  int|null  $expectedClassId  Bila diisi, siswa tagihan
+     *   harus berada di kelas ini (validasi filter kelas di UI).
+     *
+     * @return array{payment: Payment, transaction: Transaction}
+     */
+    public function recordSppCashPayment(
+        Invoice $invoice,
+        User $bendahara,
+        ?string $notes = null,
+        ?int $expectedStudentId = null,
+        ?int $expectedClassId = null,
+    ): array {
+        return DB::transaction(function () use ($invoice, $bendahara, $notes, $expectedStudentId, $expectedClassId) {
+            // Kunci tagihan supaya sisa dihitung atomik.
+            $locked = Invoice::lockForUpdate()->findOrFail($invoice->id);
+
+            if ($expectedStudentId !== null && (int) $locked->student_id !== $expectedStudentId) {
+                throw ValidationException::withMessages([
+                    'invoice' => 'Tagihan yang dipilih tidak cocok dengan siswa yang dipilih.',
+                ]);
+            }
+
+            if ($expectedClassId !== null && (int) $locked->student->class_id !== $expectedClassId) {
+                throw ValidationException::withMessages([
+                    'invoice' => 'Tagihan yang dipilih tidak cocok dengan kelas yang dipilih.',
+                ]);
+            }
+
+            // Nominal = sisa tagihan, dihitung server (bukan dari client).
+            $remaining = (string) $locked->remaining_amount;
+
+            if (bccomp($remaining, '0', 2) <= 0) {
+                throw ValidationException::withMessages([
+                    'invoice' => 'Tagihan '.$locked->invoice_number.' sudah lunas; tidak ada sisa yang perlu dibayar.',
+                ]);
+            }
+
+            // Akun diambil server; gagal total (rollback) bila tidak ada.
+            $kas = $this->requireActiveAccount(self::KAS_CODE, 'Kas');
+            $pendapatan = $this->requireActiveAccount(self::PENDAPATAN_SPP_CODE, 'Pendapatan SPP');
+
+            // Payment tunai terverifikasi (lock + validasi + rekalkulasi
+            // + audit di dalam method; savepoint bersarang).
+            $payment = $this->recordCashPayment($locked, (float) $remaining, $bendahara, $notes);
+
+            // Transaksi spp_tunai langsung dibuat lalu diposting di
+            // transaksi database yang sama; jurnal dibuat AccountingService.
+            $accounting = app(AccountingService::class);
+
+            $transaction = $accounting->create([
+                'transaction_type' => 'spp_tunai',
+                'transaction_date' => now()->toDateString(),
+                'description' => 'SPP tunai tagihan '.$locked->invoice_number.' — '.($locked->student?->name ?? 'siswa'),
+                'amount' => $remaining,
+                'debit_account_id' => $kas->id,
+                'credit_account_id' => $pendapatan->id,
+                'payment_id' => $payment->id,
+            ], $bendahara);
+
+            $transaction = $accounting->post($transaction, $bendahara);
+
+            return [
+                'payment' => $payment->fresh(),
+                'transaction' => $transaction,
+            ];
+        });
+    }
+
+    /**
+     * Ambil akun standar berdasarkan kode; wajib ada dan aktif.
+     * Melempar ValidationException berbahasa Indonesia bila tidak.
+     */
+    protected function requireActiveAccount(string $code, string $label): ChartOfAccount
+    {
+        $account = ChartOfAccount::where('code', $code)->first();
+
+        if ($account === null) {
+            throw ValidationException::withMessages([
+                'account' => "Akun {$label} ({$code}) tidak ditemukan di daftar akun. Tambahkan akun tersebut terlebih dahulu sebelum mencatat SPP.",
+            ]);
+        }
+
+        if (! $account->is_active) {
+            throw ValidationException::withMessages([
+                'account' => "Akun {$label} ({$code}) sedang tidak aktif. Aktifkan akun tersebut terlebih dahulu sebelum mencatat SPP.",
+            ]);
+        }
+
+        return $account;
+    }
+
+    /**
+     * Buat transaksi + jurnal terposting untuk sebuah payment (dipakai
+     * verifikasi transfer). Akun diambil server. Idempoten ditegakkan
+     * lewat cek payment_id + unique index transactions.payment_id.
+     */
+    protected function createPostedSppTransaction(
+        Payment $payment,
+        Invoice $invoice,
+        User $bendahara,
+        string $debitCode,
+        string $debitLabel,
+        string $description,
+    ): Transaction {
+        if (Transaction::where('payment_id', $payment->id)->exists()) {
+            throw ValidationException::withMessages([
+                'payment' => 'Transaksi untuk pembayaran ini sudah ada. Tidak boleh dibuat dua kali.',
+            ]);
+        }
+
+        $debit = $this->requireActiveAccount($debitCode, $debitLabel);
+        $pendapatan = $this->requireActiveAccount(self::PENDAPATAN_SPP_CODE, 'Pendapatan SPP');
+
+        $accounting = app(AccountingService::class);
+
+        // Nominal transaksi = nominal payment itu sendiri (transfer
+        // boleh sebagian), bukan sisa tagihan.
+        $transaction = $accounting->create([
+            'transaction_type' => 'spp_transfer',
+            'transaction_date' => now()->toDateString(),
+            'description' => $description,
+            'amount' => (string) $payment->amount,
+            'debit_account_id' => $debit->id,
+            'credit_account_id' => $pendapatan->id,
+            'payment_id' => $payment->id,
+        ], $bendahara);
+
+        return $accounting->post($transaction, $bendahara);
+    }
+
     /**
      * Verify a pending transfer payment. Atomically verifies the payment,
      * recalculates the invoice, and logs the action.
@@ -140,6 +303,19 @@ class PaymentService
             ]);
 
             $this->recalculateInvoice($invoice);
+
+            // Fase 3 Butir 3: transaksi + jurnal terposting otomatis
+            // di transaksi database yang sama dengan verifikasi.
+            // Debit Bank (1-1100), kredit Pendapatan SPP (4-4000);
+            // nominal = nominal payment (transfer boleh sebagian).
+            $this->createPostedSppTransaction(
+                $payment,
+                $invoice,
+                $bendahara,
+                self::BANK_CODE,
+                'Bank',
+                'SPP transfer terverifikasi '.$payment->transaction_number.' untuk tagihan '.$invoice->invoice_number,
+            );
 
             AuditLogger::log(
                 'verify_transfer',

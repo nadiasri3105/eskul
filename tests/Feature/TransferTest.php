@@ -104,6 +104,20 @@ class TransferTest extends TestCase
         $this->assertSame('paid', $invoice->status);
         $this->assertSame('250000.00', (string) $invoice->paid_amount);
         $this->assertSame('0.00', (string) $invoice->remaining_amount);
+
+        // Fase 3 Butir 3: verifikasi otomatis membuat satu transaksi
+        // spp_transfer posted dengan jurnal seimbang.
+        $this->assertSame(1, \App\Models\Transaction::where('payment_id', $payment->id)->count());
+        $transaction = \App\Models\Transaction::where('payment_id', $payment->id)->first();
+        $this->assertSame('spp_transfer', $transaction->transaction_type);
+        $this->assertSame('posted', $transaction->status->value);
+        $this->assertSame('250000.00', (string) $transaction->amount);
+
+        $entry = $transaction->journalEntry()->first();
+        $this->assertNotNull($entry);
+        $lines = $entry->lines()->get();
+        $this->assertCount(2, $lines);
+        $this->assertSame(0, bccomp((string) $lines->sum('debit'), (string) $lines->sum('credit'), 2));
     }
 
     public function test_verification_creates_payment_verification_record(): void
