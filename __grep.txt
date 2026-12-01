@@ -1,0 +1,2 @@
+﻿        $pendingTransfers = Payment::pending()->whereHas('invoice', $scoped)->with(['invoice.student.paymentType'])->latest()->limit(5)->get();
+        $recentPayments = Payment::verified()->whereHas('invoice', $scoped)->with(['invoice.student.paymentType'])->latest()->limit(5)->get();

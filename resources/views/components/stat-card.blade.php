@@ -26,7 +26,9 @@ $colors = [
     <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
             <p class="text-[12px] font-medium text-netral-500">{{ $label }}</p>
-            <p class="mt-1.5 text-[22px] font-bold leading-tight text-netral-900">{{ $value }}</p>
+            {{-- Nilai: 15px/semibold — sejajar dengan sidebar (13px/medium), tidak jauh lebih besar.
+                 whitespace-nowrap mencegah "Rp" dan angka nominal pecah ke baris berbeda. --}}
+            <p class="mt-1 text-[15px] font-semibold leading-snug text-netral-900 whitespace-nowrap overflow-hidden text-ellipsis">{{ $value }}</p>
             @if ($hint)
                 <p class="mt-1 text-[11px] text-netral-400">{{ $hint }}</p>
             @endif

@@ -109,7 +109,7 @@
                             @foreach ($recentPayments as $i => $payment)
                                 {{-- Baris selang-seling: netral-50 (MP9 token) --}}
                                 <tr class="{{ $i % 2 === 0 ? 'bg-white' : 'bg-netral-50' }} hover:bg-utama-50 transition-colors" style="height:34px">
-                                    <td class="px-4 py-2 font-mono text-[12px] text-netral-600">{{ $payment->transaction_number }}</td>
+                                    <td class="px-4 py-2 text-[12px] text-netral-600">{{ $payment->transaction_number }}</td>
                                     <td class="px-4 py-2 text-netral-800">{{ $payment->invoice->student->name ?? '-' }}</td>
                                     <td class="px-4 py-2 text-right font-medium text-netral-800">Rp {{ number_format($payment->amount,0,',','.') }}</td>
                                     <td class="px-4 py-2 text-netral-600">{{ $payment->methodLabel() }}</td>

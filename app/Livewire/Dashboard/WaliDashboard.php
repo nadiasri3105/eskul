@@ -24,8 +24,8 @@ class WaliDashboard extends Component
 
         $students = $guardian?->students()->with('class', 'academicYear')->get() ?? collect();
         $dueSoon = Invoice::query()->whereIn('status', ['unpaid', 'partial'])->where('due_date', '>=', today())->tap($scoped)->orderBy('due_date')->limit(5)->get();
-        $pendingTransfers = Payment::pending()->whereHas('invoice', $scoped)->with(['invoice.student.paymentType'])->latest()->limit(5)->get();
-        $recentPayments = Payment::verified()->whereHas('invoice', $scoped)->with(['invoice.student.paymentType'])->latest()->limit(5)->get();
+        $pendingTransfers = Payment::pending()->whereHas('invoice', $scoped)->with(['invoice.paymentType'])->latest()->limit(5)->get();
+        $recentPayments = Payment::verified()->whereHas('invoice', $scoped)->with(['invoice.paymentType'])->latest()->limit(5)->get();
 
         return view('livewire.dashboard.wali', compact(
             'guardian', 'totalInvoices', 'totalPaid', 'arrears', 'unpaidCount',
