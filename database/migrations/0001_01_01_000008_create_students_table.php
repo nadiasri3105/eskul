@@ -15,7 +15,7 @@ return new class extends Migration
             $table->enum('gender', ['L', 'P']);
             $table->foreignId('class_id')->nullable()->constrained('classes')->nullOnDelete();
             $table->foreignId('academic_year_id')->nullable()->constrained('academic_years')->nullOnDelete(); // tahun masuk
-            $table->enum('status', ['aktif', 'nonaktif', 'lulus'])->default('aktif');
+            $table->enum('status', ['aktif', 'tidak_aktif'])->default('aktif');
             $table->text('address')->nullable();
             $table->string('phone')->nullable();
             $table->timestamps();

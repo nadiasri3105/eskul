@@ -47,7 +47,7 @@ class Index extends Component
             'gender' => ['required', 'in:L,P'],
             'class_id' => ['nullable', 'exists:classes,id'],
             'academic_year_id' => ['nullable', 'exists:academic_years,id'],
-            'status' => ['required', 'in:aktif,nonaktif,lulus'],
+            'status' => 'required|in:aktif,tidak_aktif',
             'address' => ['nullable', 'string', 'max:500'],
             'phone' => ['nullable', 'string', 'max:30'],
             'guardianIds' => ['array'],

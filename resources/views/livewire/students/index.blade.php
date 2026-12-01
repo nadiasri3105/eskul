@@ -15,8 +15,7 @@
             <select wire:model.live="filterStatus" class="rounded-lg border-slate-300 py-2 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500">
                 <option value="">Semua Status</option>
                 <option value="aktif">Aktif</option>
-                <option value="nonaktif">Nonaktif</option>
-                <option value="lulus">Lulus</option>
+                <option value="tidak_aktif">Tidak Aktif</option>
             </select>
             <button wire:click="create" class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
                 <x-icon name="plus" class="h-4 w-4" /> Tambah Siswa
@@ -87,8 +86,7 @@
                     <label class="mb-1 block text-sm font-medium text-slate-700">Status</label>
                     <select wire:model="status" class="block w-full rounded-lg border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500">
                         <option value="aktif">Aktif</option>
-                        <option value="nonaktif">Nonaktif</option>
-                        <option value="lulus">Lulus</option>
+                        <option value="tidak_aktif">Tidak Aktif</option>
                     </select>
                 </div>
                 <div>

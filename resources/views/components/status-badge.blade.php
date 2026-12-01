@@ -21,9 +21,8 @@ $maps = [
         'rejected' => ['Ditolak',             'bg-bahaya-bg     text-bahaya'],
     ],
     'student' => [
-        'aktif'    => ['Aktif',    'bg-sukses-bg     text-sukses'],
-        'nonaktif' => ['Nonaktif', 'bg-netral-100    text-netral-500'],
-        'lulus'    => ['Lulus',    'bg-informasi-bg  text-informasi'],
+        'aktif'      => ['Aktif',       'bg-sukses-bg     text-sukses'],
+        'tidak_aktif' => ['Tidak Aktif', 'bg-netral-100   text-netral-500'],
     ],
 ];
 $map = $maps[$type] ?? $maps['invoice'];
