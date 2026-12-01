@@ -1,0 +1,117 @@
+<?php
+
+use App\Livewire\Auth\Login;
+use App\Livewire\Dashboard\BendaharaDashboard;
+use App\Livewire\Dashboard\KepalaDashboard;
+use App\Livewire\Dashboard\WaliDashboard;
+use App\Services\AuditLogger;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Public routes
+|--------------------------------------------------------------------------
+*/
+Route::get('/', function () {
+    if (Auth::check()) {
+        return redirect(match (Auth::user()->role->value) {
+            'bendahara'     => route('dashboard.bendahara'),
+            'wali'          => route('dashboard.wali'),
+            'kepala_sekolah'=> route('dashboard.kepala'),
+            default         => route('login'),
+        });
+    }
+    return redirect()->route('login');
+})->name('home');
+
+Route::get('/login', Login::class)->name('login')->middleware('guest');
+
+Route::post('/logout', function (\Illuminate\Http\Request $request) {
+    $user = $request->user();
+    if ($user) {
+        AuditLogger::log('logout', null, 'Logout', $user);
+    }
+    Auth::logout();
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+    return redirect()->route('login');
+})->name('logout')->middleware('auth');
+
+// Secure proof file download (bendahara or the wali who submitted it).
+Route::middleware('auth')
+    ->get('/payments/{payment}/proof', \App\Http\Controllers\PaymentProofController::class)
+    ->name('payments.proof');
+
+// Printable receipt — bendahara and wali only.
+Route::middleware(['auth', 'role:bendahara,wali'])
+    ->get('/receipts/{payment}', \App\Livewire\Wali\Receipt::class)
+    ->name('payments.receipt');
+
+/*
+|--------------------------------------------------------------------------
+| Bendahara routes (full operational access)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:bendahara'])->group(function () {
+    Route::get('/bendahara/dashboard', BendaharaDashboard::class)->name('dashboard.bendahara');
+
+    // Data master
+    Route::get('/students',       \App\Livewire\Students\Index::class)->name('students.index');
+    Route::get('/classes',        \App\Livewire\Classes\Index::class)->name('classes.index');
+    Route::get('/guardians',      \App\Livewire\Guardians\Index::class)->name('guardians.index');
+    Route::get('/academic-years', \App\Livewire\AcademicYears\Index::class)->name('academic-years.index');
+    Route::get('/payment-types',  \App\Livewire\PaymentTypes\Index::class)->name('payment-types.index');
+    Route::get('/payment-rates',  \App\Livewire\PaymentRates\Index::class)->name('payment-rates.index');
+
+    // Billing
+    Route::get('/invoices',          \App\Livewire\Invoices\Index::class)->name('invoices.index');
+    Route::get('/invoices/create',   \App\Livewire\Invoices\Create::class)->name('invoices.create');
+    Route::get('/invoices/{invoice}',\App\Livewire\Invoices\Show::class)->name('invoices.show');
+
+    // Payments & verification
+    Route::get('/payments',      \App\Livewire\Payments\Index::class)->name('payments.index');
+    Route::get('/verifications', \App\Livewire\Verifications\Index::class)->name('verifications.index');
+
+    // Reporting & audit
+    Route::get('/reports',            \App\Livewire\Reports\Index::class)->name('reports.index');
+    Route::get('/reports/income',     \App\Livewire\Reports\Income::class)->name('reports.income');
+    Route::get('/reports/arrears',    \App\Livewire\Reports\Arrears::class)->name('reports.arrears');
+    Route::get('/reports/statistics', \App\Livewire\Reports\Statistics::class)->name('reports.statistics');
+    Route::get('/activity-logs',      \App\Livewire\ActivityLogs\Index::class)->name('activity-logs.index');
+
+    // CSV exports
+    Route::get('/reports/invoices/export', [\App\Http\Controllers\ReportExportController::class, 'invoices'])->name('reports.invoices.export');
+    Route::get('/reports/income/export',   [\App\Http\Controllers\ReportExportController::class, 'income'])->name('reports.income.export');
+    Route::get('/reports/arrears/export',  [\App\Http\Controllers\ReportExportController::class, 'arrears'])->name('reports.arrears.export');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Wali routes (scoped to own students only)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:wali'])->prefix('wali')->name('wali.')->group(function () {
+    Route::get('/dashboard',          WaliDashboard::class)->name('dashboard');   // → wali.dashboard
+    Route::get('/students',           \App\Livewire\Wali\Students::class)->name('students');
+    Route::get('/invoices',           \App\Livewire\Wali\Invoices::class)->name('invoices');
+    Route::get('/invoices/{invoice}', \App\Livewire\Wali\InvoiceShow::class)->name('invoices.show');
+    Route::get('/payments',           \App\Livewire\Wali\Payments::class)->name('payments');
+    Route::get('/history',            \App\Livewire\Wali\History::class)->name('history');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Kepala Sekolah routes (read-only)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:kepala_sekolah'])->group(function () {
+    Route::get('/kepala/dashboard',   KepalaDashboard::class)->name('dashboard.kepala');
+
+    // Kepala has read-only access to all report pages (same controllers, shared routes).
+    // Reports are defined under bendahara above; kepala has its own prefix to avoid name collision.
+    Route::get('/kepala/reports',            \App\Livewire\Reports\Index::class)->name('kepala.reports.index');
+    Route::get('/kepala/reports/income',     \App\Livewire\Reports\Income::class)->name('kepala.reports.income');
+    Route::get('/kepala/reports/arrears',    \App\Livewire\Reports\Arrears::class)->name('kepala.reports.arrears');
+    Route::get('/kepala/reports/statistics', \App\Livewire\Reports\Statistics::class)->name('kepala.reports.statistics');
+});

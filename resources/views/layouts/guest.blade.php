@@ -1,0 +1,64 @@
+@props(['title' => null])
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{{ $title ?? config('app.name') }}</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        utama:    { 50:'#FFF1F1',100:'#FFE1E2',300:'#FF9DA2',500:'#ED1B24',700:'#B5121B',900:'#6B0F14' },
+                        aksen:    { DEFAULT:'#FFCB03', teks:'#332500' },
+                        netral:   { 0:'#FFFFFF',50:'#F9FAFB',100:'#F3F4F6',300:'#D1D5DB',400:'#9CA3AF',500:'#6B7280',600:'#4B5563',800:'#1F2937',900:'#111827' },
+                        sukses:   { DEFAULT:'#166534', bg:'#DCFCE7' },
+                        peringatan:{ DEFAULT:'#92400E', bg:'#FEF3C7' },
+                        bahaya:   { DEFAULT:'#991B1B', bg:'#FEE2E2' },
+                        informasi:{ DEFAULT:'#1E40AF', bg:'#DBEAFE' },
+                    },
+                    fontFamily: { sans: ['Inter','Segoe UI','Arial','sans-serif'] },
+                    borderRadius: { 'kecil':'4px','sedang':'8px','lencana':'999px' },
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>body { font-variant-numeric: tabular-nums; }</style>
+    @livewireStyles
+</head>
+<body class="min-h-screen bg-netral-100 font-sans text-netral-800 antialiased" style="font-size:14px;line-height:1.5">
+    {{--
+        Latar halaman login: merah utama-700 (#B5121B) sebagai warna dominan,
+        aksen garis kuning di bagian bawah panel — mengikuti identitas logo SMA Pasundan 4
+    --}}
+    <div class="flex min-h-screen items-center justify-center bg-utama-700 px-4 py-10">
+        <div class="w-full max-w-md">
+            {{-- Header branding --}}
+            <div class="mb-5 text-center">
+                {{-- Logo placeholder dengan warna aksen kuning --}}
+                <div class="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-sedang bg-aksen shadow-md">
+                    <span class="text-2xl font-bold text-aksen-teks">E</span>
+                </div>
+                <h1 class="text-xl font-bold text-white">E-Skul</h1>
+                <p class="mt-0.5 text-[13px] text-white/70">SMA Pasundan 4 · Sistem Informasi SPP</p>
+            </div>
+
+            {{-- Panel putih --}}
+            <div class="rounded-sedang bg-white px-6 py-7 shadow-menu sm:px-8">
+                {{-- Garis atas aksen kuning --}}
+                <div class="mb-5 h-1 w-12 rounded-lencana bg-aksen"></div>
+                {{ $slot }}
+            </div>
+
+            <p class="mt-5 text-center text-[11px] text-white/50">&copy; {{ date('Y') }} E-Skul — SMA Pasundan 4 Bandung</p>
+        </div>
+    </div>
+    @livewireScripts
+</body>
+</html>

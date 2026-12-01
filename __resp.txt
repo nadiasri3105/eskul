@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="kAg7ETv25yZ9pQ2uLqcjqnsAvSoxQR9IVPwZZlra">
+    <title>Sistem Informasi Pengelolaan SPP SMA</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: { 50:'#f0f4f8',100:'#d9e2ec',200:'#bcccdc',300:'#9fb3c8',400:'#829ab1',500:'#627d98',600:'#486581',700:'#334e68',800:'#243b53',900:'#102a43',950:'#0a1f33' },
+                        brand: { 50:'#eff6ff',100:'#dbeafe',200:'#bfdbfe',300:'#93c5fd',400:'#60a5fa',500:'#3b82f6',600:'#2563eb',700:'#1d4ed8',800:'#1e40af',900:'#1e3a8a',950:'#172554' },
+                    },
+                    fontFamily: { sans: ['Inter','system-ui','sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Livewire Styles --><style >[wire\:loading][wire\:loading], [wire\:loading\.delay][wire\:loading\.delay], [wire\:loading\.list-item][wire\:loading\.list-item], [wire\:loading\.inline-block][wire\:loading\.inline-block], [wire\:loading\.inline][wire\:loading\.inline], [wire\:loading\.block][wire\:loading\.block], [wire\:loading\.flex][wire\:loading\.flex], [wire\:loading\.table][wire\:loading\.table], [wire\:loading\.grid][wire\:loading\.grid], [wire\:loading\.inline-flex][wire\:loading\.inline-flex] {display: none;}[wire\:loading\.delay\.none][wire\:loading\.delay\.none], [wire\:loading\.delay\.shortest][wire\:loading\.delay\.shortest], [wire\:loading\.delay\.shorter][wire\:loading\.delay\.shorter], [wire\:loading\.delay\.short][wire\:loading\.delay\.short], [wire\:loading\.delay\.default][wire\:loading\.delay\.default], [wire\:loading\.delay\.long][wire\:loading\.delay\.long], [wire\:loading\.delay\.longer][wire\:loading\.delay\.longer], [wire\:loading\.delay\.longest][wire\:loading\.delay\.longest] {display: none;}[wire\:offline][wire\:offline] {display: none;}[wire\:dirty]:not(textarea):not(input):not(select) {display: none;}:root {--livewire-progress-bar-color: #2299dd;}[x-cloak="x-cloak"],[x-cloak=""] {display: none !important;}[wire\:cloak="wire:cloak"],[wire\:cloak=""] {display: none !important;}dialog#livewire-error::backdrop {background-color: rgba(0, 0, 0, .6);}</style>
+</head>
+<body class="min-h-screen bg-slate-100 font-sans text-slate-800 antialiased">
+    <div class="flex min-h-screen items-center justify-center bg-gradient-to-br from-navy-900 via-navy-800 to-brand-900 px-4 py-10">
+        <div class="w-full max-w-md">
+            <div class="mb-6 text-center">
+                <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-500 text-2xl font-bold text-white shadow-lg">S</div>
+                <h1 class="text-xl font-bold text-white">Sistem Informasi Pengelolaan SPP SMA</h1>
+                <p class="mt-1 text-sm text-slate-300">Silakan masuk untuk melanjutkan</p>
+            </div>
+            <div class="rounded-2xl bg-white p-6 shadow-xl sm:p-8">
+                <div wire:snapshot="{&quot;data&quot;:{&quot;email&quot;:&quot;&quot;,&quot;password&quot;:&quot;&quot;,&quot;remember&quot;:false},&quot;memo&quot;:{&quot;id&quot;:&quot;vxsWPx8YZVn6xry0n5ZM&quot;,&quot;name&quot;:&quot;auth.login&quot;,&quot;path&quot;:&quot;login&quot;,&quot;method&quot;:&quot;GET&quot;,&quot;origin&quot;:&quot;http:\/\/127.0.0.1:8000&quot;,&quot;route&quot;:{&quot;uri&quot;:&quot;login&quot;,&quot;domain&quot;:null},&quot;release&quot;:&quot;a-a-a&quot;,&quot;children&quot;:[],&quot;scripts&quot;:[],&quot;assets&quot;:[],&quot;errors&quot;:[],&quot;locale&quot;:&quot;id&quot;,&quot;islands&quot;:[]},&quot;checksum&quot;:&quot;6d7e1161f92b449b532a8bd533f8f2e13b0ea170df2752edb2ba976cf9daeb8b&quot;}" wire:effects="[]" wire:id="vxsWPx8YZVn6xry0n5ZM" wire:name="auth.login">
+<form wire:submit="login" class="space-y-5">
+    <div>
+        <label for="email" class="mb-1.5 block text-sm font-medium text-slate-700">Email</label>
+        <input
+            id="email" type="email" wire:model="email" autofocus
+            class="block w-full rounded-lg border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500"
+            placeholder="nama@sekolah.sch.id"
+        >
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    </div>
+
+    <div>
+        <label for="password" class="mb-1.5 block text-sm font-medium text-slate-700">Password</label>
+        <div class="relative">
+            <input
+                id="password" type="password" wire:model="password"
+                class="block w-full rounded-lg border-slate-300 shadow-sm focus:border-brand-500 focus:ring-brand-500 pr-10"
+                placeholder="••••••••"
+            >
+        </div>
+        <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->    </div>
+
+    <label class="flex items-center gap-2 text-sm text-slate-600">
+        <input type="checkbox" wire:model="remember" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+        <span>Ingat saya</span>
+    </label>
+
+    <button
+        type="submit"
+        class="flex w-full items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:opacity-50"
+        wire:loading.attr="disabled"
+    >
+        <svg wire:loading wire:target="login" class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+        <span wire:loading.remove wire:target="login">Masuk</span>
+        <span wire:loading wire:target="login">Memproses...</span>
+    </button>
+</form>
+
+<div class="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
+    <p class="font-semibold text-slate-700">Akun Demo:</p>
+    <ul class="mt-1.5 space-y-0.5">
+        <li>Bendahara: <code class="rounded bg-slate-200 px-1">bendahara@smait.sch.id</code></li>
+        <li>Wali: <code class="rounded bg-slate-200 px-1">wali1@smait.sch.id</code></li>
+        <li>Kepala Sekolah: <code class="rounded bg-slate-200 px-1">kepala@smait.sch.id</code></li>
+    </ul>
+    <p class="mt-1.5">Password semua akun: <code class="rounded bg-slate-200 px-1">password</code></p>
+</div>
+</div>
+            </div>
+            <p class="mt-6 text-center text-xs text-slate-400">&copy; 2026 SPP SMA — Sistem Pengelolaan Keuangan Sekolah</p>
+        </div>
+    </div>
+    <!-- Livewire Scripts -->
+<script src="http://127.0.0.1:8000/livewire-fc1be48c/livewire.js?id=102cd394"   data-csrf="kAg7ETv25yZ9pQ2uLqcjqnsAvSoxQR9IVPwZZlra" data-module-url="http://127.0.0.1:8000/livewire-fc1be48c" data-update-uri="http://127.0.0.1:8000/livewire-fc1be48c/update" data-navigate-once="true"></script>
+</body>
+</html>
