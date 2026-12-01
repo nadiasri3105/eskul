@@ -3,6 +3,7 @@
 namespace App\Livewire\Guardians;
 
 use App\Enums\Role;
+use App\Livewire\Concerns\RequiresAdmin;
 use App\Models\Guardian;
 use App\Models\User;
 use App\Services\AuditLogger;
@@ -15,7 +16,7 @@ use Livewire\WithPagination;
 #[Layout('layouts.app', ['title' => 'Data Wali'])]
 class Index extends Component
 {
-    use WithPagination;
+    use RequiresAdmin, WithPagination;
 
     #[Url(history: true)]
     public string $search = '';

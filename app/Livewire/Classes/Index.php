@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Classes;
 
+use App\Livewire\Concerns\RequiresAdmin;
 use App\Models\AcademicYear;
 use App\Models\SchoolClass;
 use App\Services\AuditLogger;
@@ -13,7 +14,7 @@ use Livewire\WithPagination;
 #[Layout('layouts.app', ['title' => 'Data Kelas'])]
 class Index extends Component
 {
-    use WithPagination;
+    use RequiresAdmin, WithPagination;
 
     #[Url(history: true)]
     public string $search = '';

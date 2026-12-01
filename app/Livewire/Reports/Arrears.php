@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Reports;
 
+use App\Livewire\Concerns\RequiresBendaharaOrKepala;
 use App\Models\AcademicYear;
 use App\Models\Invoice;
 use App\Models\SchoolClass;
@@ -12,7 +13,7 @@ use Livewire\WithPagination;
 #[Layout('layouts.app', ['title' => 'Laporan Tunggakan'])]
 class Arrears extends Component
 {
-    use WithPagination;
+    use RequiresBendaharaOrKepala, WithPagination;
 
     public ?int $filterAy = null;
     public ?int $filterClass = null;

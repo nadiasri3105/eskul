@@ -2,6 +2,7 @@
 
 namespace App\Livewire\AcademicYears;
 
+use App\Livewire\Concerns\RequiresAdmin;
 use App\Models\AcademicYear;
 use App\Services\AuditLogger;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ use Livewire\WithPagination;
 #[Layout('layouts.app', ['title' => 'Tahun Ajaran'])]
 class Index extends Component
 {
-    use WithPagination;
+    use RequiresAdmin, WithPagination;
 
     #[Url(history: true)]
     public string $search = '';

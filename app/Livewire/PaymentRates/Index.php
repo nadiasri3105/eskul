@@ -2,6 +2,7 @@
 
 namespace App\Livewire\PaymentRates;
 
+use App\Livewire\Concerns\RequiresAdmin;
 use App\Models\AcademicYear;
 use App\Models\PaymentRate;
 use App\Models\PaymentType;
@@ -14,7 +15,7 @@ use Livewire\WithPagination;
 #[Layout('layouts.app', ['title' => 'Tarif Pembayaran'])]
 class Index extends Component
 {
-    use WithPagination;
+    use RequiresAdmin, WithPagination;
 
     #[Url(history: true)]
     public string $search = '';

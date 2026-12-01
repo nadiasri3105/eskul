@@ -60,8 +60,9 @@
     <div class="mt-6 rounded-sedang border border-netral-300 bg-netral-50 p-4 text-[12px] text-netral-600">
         <p class="mb-1.5 font-semibold text-netral-800">Akun Demo — password: <code class="rounded-kecil bg-netral-100 px-1 font-mono">password</code></p>
         <ul class="space-y-0.5">
+            <li>Admin: <code class="rounded-kecil bg-netral-100 px-1 font-mono">admin@smait.sch.id</code></li>
             <li>Bendahara: <code class="rounded-kecil bg-netral-100 px-1 font-mono">bendahara@smait.sch.id</code></li>
-            <li>Wali Siswa: <code class="rounded-kecil bg-netral-100 px-1 font-mono">wali1@smait.sch.id</code></li>
+            <li>Orang Tua/Wali: <code class="rounded-kecil bg-netral-100 px-1 font-mono">wali1@smait.sch.id</code></li>
             <li>Kepala Sekolah: <code class="rounded-kecil bg-netral-100 px-1 font-mono">kepala@smait.sch.id</code></li>
         </ul>
     </div>

@@ -36,6 +36,7 @@ trait SchoolSetup
             'class_id' => null, 'amount' => 250000, 'effective_date' => '2026-07-01', 'is_active' => true,
         ]);
 
+        $admin = User::factory()->admin()->create();
         $bendahara = User::factory()->bendahara()->create();
         $kepala = User::factory()->kepalaSekolah()->create();
         $waliUser = User::factory()->wali()->create();
@@ -56,7 +57,7 @@ trait SchoolSetup
         $guardian->students()->attach($student->id, ['relationship' => 'Ayah']);
         $otherGuardian->students()->attach($otherStudent->id, ['relationship' => 'Ibu']);
 
-        return compact('ay', 'class', 'sppType', 'rate', 'bendahara', 'kepala', 'waliUser', 'otherWaliUser', 'guardian', 'otherGuardian', 'student', 'otherStudent');
+        return compact('ay', 'class', 'sppType', 'rate', 'admin', 'bendahara', 'kepala', 'waliUser', 'otherWaliUser', 'guardian', 'otherGuardian', 'student', 'otherStudent');
     }
 
     protected function createInvoiceForStudent(array $s, int $studentId, string $period = '2026-07', ?float $amount = null): \App\Models\Invoice

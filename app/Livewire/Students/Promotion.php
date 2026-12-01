@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Students;
 
+use App\Livewire\Concerns\RequiresAdmin;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Services\AuditLogger;
@@ -19,6 +20,8 @@ use Livewire\Component;
 #[Layout('layouts.app', ['title' => 'Kenaikan Kelas'])]
 class Promotion extends Component
 {
+    use RequiresAdmin;
+
     public const STEP_SELECT = 'select';
     public const STEP_REVIEW = 'review';
     public const STEP_CONFIRM = 'confirm';

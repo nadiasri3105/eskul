@@ -77,6 +77,44 @@ class AuthTest extends TestCase
             ->assertRedirect(route('dashboard.kepala'));
     }
 
+    public function test_admin_is_redirected_to_admin_dashboard(): void
+    {
+        $s = $this->setUpSchool();
+
+        Livewire::test(Login::class)
+            ->set('email', $s['admin']->email)
+            ->set('password', 'password')
+            ->call('login')
+            ->assertRedirect(route('dashboard.admin'));
+    }
+
+    public function test_home_redirects_admin_to_admin_dashboard(): void
+    {
+        $s = $this->setUpSchool();
+
+        $this->actingAs($s['admin'])
+            ->get('/')
+            ->assertRedirect(route('dashboard.admin'));
+    }
+
+    public function test_home_redirects_every_role_without_missing_route(): void
+    {
+        $s = $this->setUpSchool();
+
+        $targets = [
+            'admin' => $s['admin'],
+            'bendahara' => $s['bendahara'],
+            'wali' => $s['waliUser'],
+            'kepala_sekolah' => $s['kepala'],
+        ];
+
+        foreach ($targets as $user) {
+            $this->actingAs($user)
+                ->get('/')
+                ->assertRedirect();
+        }
+    }
+
     public function test_logout_clears_session(): void
     {
         $s = $this->setUpSchool();

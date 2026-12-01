@@ -7,6 +7,7 @@ use App\Models\Guardian;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Services\AuditLogger;
+use App\Livewire\Concerns\RequiresAdmin;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -16,7 +17,7 @@ use Livewire\WithPagination;
 #[Layout('layouts.app', ['title' => 'Data Siswa'])]
 class Index extends Component
 {
-    use WithPagination;
+    use RequiresAdmin, WithPagination;
 
     #[Url(history: true)]
     public string $search = '';

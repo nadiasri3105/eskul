@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Verifications;
 
+use App\Livewire\Concerns\RequiresBendahara;
 use App\Models\Payment;
 use App\Services\PaymentService;
 use Illuminate\Validation\ValidationException;
@@ -13,7 +14,7 @@ use Livewire\WithPagination;
 #[Layout('layouts.app', ['title' => 'Verifikasi Transfer'])]
 class Index extends Component
 {
-    use WithPagination;
+    use RequiresBendahara, WithPagination;
 
     public ?int $rejectPaymentId = null;
     public string $rejectionReason = '';

@@ -41,6 +41,18 @@ class DatabaseSeeder extends Seeder
         // ----------------------------------------------------------------
         // Users
         // ----------------------------------------------------------------
+        // Admin: pengelola data induk (PRD 2.2, 6.3 no. 1B). firstOrCreate
+        // agar aman dijalankan ulang.
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@smait.sch.id'],
+            [
+                'name' => 'Admin Sekolah',
+                'password' => bcrypt('password'),
+                'role' => Role::Admin->value,
+                'email_verified_at' => now(),
+            ]
+        );
+
         $bendahara = User::create([
             'name' => 'Ibu Siti Rahmawati',
             'email' => 'bendahara@smait.sch.id',
@@ -266,6 +278,7 @@ class DatabaseSeeder extends Seeder
 
         $this->command->info('Database seeded successfully.');
         $this->command->info('Demo accounts — password for all: password');
+        $this->command->info('  Admin: admin@smait.sch.id'.($admin->wasRecentlyCreated ? '' : ' (sudah ada)'));
         $this->command->info('  Bendahara: bendahara@smait.sch.id');
         $this->command->info('  Kepala: kepala@smait.sch.id');
         $this->command->info('  Wali: wali1@smait.sch.id ... wali6@smait.sch.id');

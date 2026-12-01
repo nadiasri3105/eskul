@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Invoices;
 
+use App\Livewire\Concerns\RequiresBendahara;
 use App\Models\AcademicYear;
 use App\Models\PaymentType;
 use App\Models\Student;
@@ -12,6 +13,8 @@ use Livewire\Component;
 #[Layout('layouts.app', ['title' => 'Buat Tagihan'])]
 class Create extends Component
 {
+    use RequiresBendahara;
+
     public bool $bulk = false;
 
     public ?int $student_id = null;

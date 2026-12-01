@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Reports;
 
+use App\Livewire\Concerns\RequiresBendaharaOrKepala;
 use App\Models\AcademicYear;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -13,6 +14,8 @@ use Livewire\Component;
 #[Layout('layouts.app', ['title' => 'Statistik Pembayaran'])]
 class Statistics extends Component
 {
+    use RequiresBendaharaOrKepala;
+
     public ?int $filterAy = null;
 
     public function mount(): void

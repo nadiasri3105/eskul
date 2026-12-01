@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Invoices;
 
+use App\Livewire\Concerns\RequiresBendahara;
 use App\Models\AcademicYear;
 use App\Models\Invoice;
 use App\Models\PaymentType;
@@ -14,7 +15,7 @@ use Livewire\WithPagination;
 #[Layout('layouts.app', ['title' => 'Tagihan'])]
 class Index extends Component
 {
-    use WithPagination;
+    use RequiresBendahara, WithPagination;
 
     #[Url(history: true)]
     public string $search = '';

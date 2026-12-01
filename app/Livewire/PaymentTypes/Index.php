@@ -2,6 +2,7 @@
 
 namespace App\Livewire\PaymentTypes;
 
+use App\Livewire\Concerns\RequiresAdmin;
 use App\Models\PaymentType;
 use App\Services\AuditLogger;
 use Livewire\Attributes\Layout;
@@ -12,7 +13,7 @@ use Livewire\WithPagination;
 #[Layout('layouts.app', ['title' => 'Jenis Pembayaran'])]
 class Index extends Component
 {
-    use WithPagination;
+    use RequiresAdmin, WithPagination;
 
     #[Url(history: true)]
     public string $search = '';

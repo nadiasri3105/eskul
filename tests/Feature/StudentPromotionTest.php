@@ -27,7 +27,7 @@ class StudentPromotionTest extends TestCase
     public function test_new_student_can_be_linked_to_guardian_via_student_form(): void
     {
         $s = $this->setUpSchool();
-        $this->actingAs($s['bendahara']);
+        $this->actingAs($s['admin']);
 
         Livewire::test(StudentsIndex::class)
             ->set('nis', '20260010')
@@ -58,7 +58,7 @@ class StudentPromotionTest extends TestCase
     public function test_edit_student_can_relink_guardian(): void
     {
         $s = $this->setUpSchool();
-        $this->actingAs($s['bendahara']);
+        $this->actingAs($s['admin']);
 
         Livewire::test(StudentsIndex::class)
             ->call('edit', $s['student']->id)
@@ -106,7 +106,7 @@ class StudentPromotionTest extends TestCase
     public function test_mass_promotion_updates_classes_and_status(): void
     {
         $s = $this->setUpSchool();
-        $this->actingAs($s['bendahara']);
+        $this->actingAs($s['admin']);
 
         $target = SchoolClass::create([
             'name' => 'XI IPA 1', 'grade' => 'XI',
@@ -147,7 +147,7 @@ class StudentPromotionTest extends TestCase
         $this->assertDatabaseHas('activity_logs', [
             'activity' => 'promote_student',
             'subject_id' => $s['student']->id,
-            'user_id' => $s['bendahara']->id,
+            'user_id' => $s['admin']->id,
         ]);
         $this->assertDatabaseHas('activity_logs', [
             'activity' => 'promote_student',
@@ -163,7 +163,7 @@ class StudentPromotionTest extends TestCase
     public function test_mass_promotion_repeat_grade_keeps_class(): void
     {
         $s = $this->setUpSchool();
-        $this->actingAs($s['bendahara']);
+        $this->actingAs($s['admin']);
 
         Livewire::test(Promotion::class)
             ->set('sourceClassId', $s['class']->id)
@@ -190,7 +190,7 @@ class StudentPromotionTest extends TestCase
     public function test_promotion_requires_target_class_for_naik(): void
     {
         $s = $this->setUpSchool();
-        $this->actingAs($s['bendahara']);
+        $this->actingAs($s['admin']);
 
         Livewire::test(Promotion::class)
             ->set('sourceClassId', $s['class']->id)
@@ -210,7 +210,7 @@ class StudentPromotionTest extends TestCase
     public function test_class_change_via_edit_form_is_audited(): void
     {
         $s = $this->setUpSchool();
-        $this->actingAs($s['bendahara']);
+        $this->actingAs($s['admin']);
 
         $newClass = SchoolClass::create([
             'name' => 'X IPS 1', 'grade' => 'X',
@@ -230,7 +230,7 @@ class StudentPromotionTest extends TestCase
         $this->assertDatabaseHas('activity_logs', [
             'activity' => 'update_student_class',
             'subject_id' => $s['student']->id,
-            'user_id' => $s['bendahara']->id,
+            'user_id' => $s['admin']->id,
         ]);
         $description = \App\Models\ActivityLog::query()
             ->where('activity', 'update_student_class')
@@ -246,7 +246,7 @@ class StudentPromotionTest extends TestCase
     public function test_nis_must_be_unique(): void
     {
         $s = $this->setUpSchool();
-        $this->actingAs($s['bendahara']);
+        $this->actingAs($s['admin']);
 
         Livewire::test(StudentsIndex::class)
             ->set('nis', $s['student']->nis)
@@ -267,7 +267,7 @@ class StudentPromotionTest extends TestCase
     public function test_student_list_filters(): void
     {
         $s = $this->setUpSchool();
-        $this->actingAs($s['bendahara']);
+        $this->actingAs($s['admin']);
 
         $olderClass = SchoolClass::create([
             'name' => 'X IPA 2', 'grade' => 'X',
@@ -299,11 +299,16 @@ class StudentPromotionTest extends TestCase
     }
 
     /**
-     * Hanya bendahara yang boleh membuka halaman kenaikan kelas.
+     * Halaman kenaikan kelas hanya untuk Admin; bendahara, wali, dan
+     * kepala sekolah ditolak.
      */
-    public function test_promotion_page_is_restricted_to_bendahara(): void
+    public function test_promotion_page_is_restricted_to_admin(): void
     {
         $s = $this->setUpSchool();
+
+        $this->actingAs($s['bendahara'])
+            ->get(route('students.promotion'))
+            ->assertStatus(403);
 
         $this->actingAs($s['waliUser'])
             ->get(route('students.promotion'))
@@ -313,7 +318,7 @@ class StudentPromotionTest extends TestCase
             ->get(route('students.promotion'))
             ->assertStatus(403);
 
-        $this->actingAs($s['bendahara'])
+        $this->actingAs($s['admin'])
             ->get(route('students.promotion'))
             ->assertOk();
     }

@@ -34,9 +34,7 @@
         {{-- Pesan peringatan: latar bg, garis kiri -600 (MP9 Tugas 8) --}}
         <div class="mb-4 flex items-start gap-2 rounded-sedang border-l-4 border-peringatan bg-peringatan-bg px-4 py-3 text-[13px] text-peringatan">
             <x-icon name="exclamation" class="mt-0.5 h-4 w-4 shrink-0" />
-            <span>Belum ada tahun ajaran aktif.
-                <a href="{{ route('academic-years.index') }}" class="font-semibold underline">Aktifkan sekarang</a>.
-            </span>
+            <span>Belum ada tahun ajaran aktif. Hubungi Admin untuk mengaturnya.</span>
         </div>
     @endif
 

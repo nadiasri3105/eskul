@@ -16,8 +16,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     if (Auth::check()) {
         return redirect(match (Auth::user()->role->value) {
+            'admin'         => route('dashboard.admin'),
             'bendahara'     => route('dashboard.bendahara'),
-            'wali'          => route('dashboard.wali'),
+            'wali'          => route('wali.dashboard'),
             'kepala_sekolah'=> route('dashboard.kepala'),
             default         => route('login'),
         });
@@ -50,20 +51,28 @@ Route::middleware(['auth', 'role:bendahara,wali'])
 
 /*
 |--------------------------------------------------------------------------
-| Bendahara routes (full operational access)
+| Admin routes (data induk sekolah)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::get('/admin/dashboard', \App\Livewire\Dashboard\AdminDashboard::class)->name('dashboard.admin');
+
+    Route::get('/students',            \App\Livewire\Students\Index::class)->name('students.index');
+    Route::get('/students/promotion',  \App\Livewire\Students\Promotion::class)->name('students.promotion');
+    Route::get('/classes',            \App\Livewire\Classes\Index::class)->name('classes.index');
+    Route::get('/guardians',          \App\Livewire\Guardians\Index::class)->name('guardians.index');
+    Route::get('/academic-years',     \App\Livewire\AcademicYears\Index::class)->name('academic-years.index');
+    Route::get('/payment-types',      \App\Livewire\PaymentTypes\Index::class)->name('payment-types.index');
+    Route::get('/payment-rates',      \App\Livewire\PaymentRates\Index::class)->name('payment-rates.index');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Bendahara routes (operasional keuangan)
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'role:bendahara'])->group(function () {
     Route::get('/bendahara/dashboard', BendaharaDashboard::class)->name('dashboard.bendahara');
-
-    // Data master
-    Route::get('/students',       \App\Livewire\Students\Index::class)->name('students.index');
-    Route::get('/students/promotion', \App\Livewire\Students\Promotion::class)->name('students.promotion');
-    Route::get('/classes',        \App\Livewire\Classes\Index::class)->name('classes.index');
-    Route::get('/guardians',      \App\Livewire\Guardians\Index::class)->name('guardians.index');
-    Route::get('/academic-years', \App\Livewire\AcademicYears\Index::class)->name('academic-years.index');
-    Route::get('/payment-types',  \App\Livewire\PaymentTypes\Index::class)->name('payment-types.index');
-    Route::get('/payment-rates',  \App\Livewire\PaymentRates\Index::class)->name('payment-rates.index');
 
     // Billing
     Route::get('/invoices',          \App\Livewire\Invoices\Index::class)->name('invoices.index');

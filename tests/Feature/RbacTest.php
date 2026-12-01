@@ -2,35 +2,213 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Payments\Index as PaymentsIndex;
+use App\Livewire\Students\Index as StudentsIndex;
+use App\Models\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\Concerns\SchoolSetup;
 use Tests\TestCase;
 
 /**
- * PRD KF-RBAC — Backend role enforcement.
- * Verifies that ALL role restrictions are checked server-side, not just UI-hidden.
+ * PRD KF-RBAC — Backend role enforcement (4 role: Admin, Bendahara,
+ * Kepala Sekolah, Orang Tua/Wali). Semua pembatasan dicek di server,
+ * bukan hanya disembunyikan di menu.
  */
 class RbacTest extends TestCase
 {
     use RefreshDatabase, SchoolSetup;
 
+    /** Rute data induk yang kini milik Admin. */
+    protected array $masterDataRoutes = [
+        'students.index', 'students.promotion', 'classes.index', 'guardians.index',
+        'academic-years.index', 'payment-types.index', 'payment-rates.index',
+    ];
+
     // -------------------------------------------------------------------------
-    // Wali cannot reach bendahara routes
+    // Admin mengelola data induk
     // -------------------------------------------------------------------------
+
+    public function test_admin_can_access_master_data_routes(): void
+    {
+        $s = $this->setUpSchool();
+
+        $this->actingAs($s['admin'])
+            ->get(route('dashboard.admin'))
+            ->assertOk();
+
+        foreach ($this->masterDataRoutes as $routeName) {
+            $this->actingAs($s['admin'])
+                ->get(route($routeName))
+                ->assertOk();
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Bendahara tidak lagi bisa membuka data induk (403)
+    // -------------------------------------------------------------------------
+
+    public function test_bendahara_cannot_access_master_data_routes(): void
+    {
+        $s = $this->setUpSchool();
+
+        foreach ($this->masterDataRoutes as $routeName) {
+            $this->actingAs($s['bendahara'])
+                ->get(route($routeName))
+                ->assertForbidden();
+        }
+    }
+
+    public function test_bendahara_cannot_mount_master_data_component(): void
+    {
+        $s = $this->setUpSchool();
+        $this->actingAs($s['bendahara']);
+
+        // abort(403) di hook trait boot dikembalikan Livewire::test()
+        // sebagai respons 403 (HttpException tetap ditangani kernel),
+        // bukan sebagai exception.
+        Livewire::test(StudentsIndex::class)->assertStatus(403);
+    }
+
+    /**
+     * Aksi data induk yang dipanggil langsung ditolak:
+     * komponen dimuat sebagai Admin, sesi berganti ke Bendahara,
+     * lalu save() dipanggil — 403 dan tidak ada data baru.
+     */
+    public function test_bendahara_cannot_run_master_data_save_action(): void
+    {
+        $s = $this->setUpSchool();
+        $this->actingAs($s['admin']);
+
+        $component = Livewire::test(StudentsIndex::class)
+            ->set('nis', '20260999')
+            ->set('name', 'Siswa Terlarang')
+            ->set('gender', 'L')
+            ->set('class_id', $s['class']->id)
+            ->set('academic_year_id', $s['ay']->id)
+            ->set('entry_year', 2026)
+            ->set('status', 'aktif');
+
+        $countBefore = Student::count();
+
+        $this->actingAs($s['bendahara']);
+
+        $component->call('save')->assertStatus(403);
+
+        $this->assertSame($countBefore, Student::count());
+        $this->assertDatabaseMissing('students', ['nis' => '20260999']);
+    }
+
+    // -------------------------------------------------------------------------
+    // Admin tidak bisa mencatat transaksi / pembayaran
+    // -------------------------------------------------------------------------
+
+    public function test_admin_cannot_access_operational_routes(): void
+    {
+        $s = $this->setUpSchool();
+
+        foreach (['dashboard.bendahara', 'invoices.index', 'invoices.create', 'payments.index', 'verifications.index', 'activity-logs.index'] as $routeName) {
+            $this->actingAs($s['admin'])
+                ->get(route($routeName))
+                ->assertForbidden();
+        }
+    }
+
+    public function test_admin_cannot_mount_payment_component(): void
+    {
+        $s = $this->setUpSchool();
+        $this->actingAs($s['admin']);
+
+        Livewire::test(PaymentsIndex::class)->assertStatus(403);
+    }
+
+    /**
+     * Aksi pembayaran yang dipanggil langsung ditolak:
+     * komponen dimuat sebagai Bendahara dengan data valid, sesi
+     * berganti ke Admin, lalu recordCashPayment() dipanggil —
+     * 403 dan pembayaran tidak tercatat.
+     */
+    public function test_admin_cannot_run_payment_save_action(): void
+    {
+        $s = $this->setUpSchool();
+        $invoice = $this->createInvoiceForStudent($s, $s['student']->id);
+
+        $this->actingAs($s['bendahara']);
+
+        $component = Livewire::test(PaymentsIndex::class)
+            ->set('selectedInvoiceId', $invoice->id)
+            ->set('amount', '100000');
+
+        $this->actingAs($s['admin']);
+
+        $component->call('recordCashPayment')->assertStatus(403);
+
+        $this->assertDatabaseMissing('payments', ['invoice_id' => $invoice->id]);
+        $this->assertSame('unpaid', $invoice->fresh()->status);
+    }
+
+    // -------------------------------------------------------------------------
+    // Wali dan Kepala Sekolah tidak bisa membuka halaman admin
+    // -------------------------------------------------------------------------
+
+    public function test_wali_cannot_access_admin_pages(): void
+    {
+        $s = $this->setUpSchool();
+
+        foreach ($this->masterDataRoutes as $routeName) {
+            $this->actingAs($s['waliUser'])
+                ->get(route($routeName))
+                ->assertForbidden();
+        }
+        $this->actingAs($s['waliUser'])
+            ->get(route('dashboard.admin'))
+            ->assertForbidden();
+    }
+
+    public function test_kepala_cannot_access_admin_pages(): void
+    {
+        $s = $this->setUpSchool();
+
+        foreach ($this->masterDataRoutes as $routeName) {
+            $this->actingAs($s['kepala'])
+                ->get(route($routeName))
+                ->assertForbidden();
+        }
+        $this->actingAs($s['kepala'])
+            ->get(route('dashboard.admin'))
+            ->assertForbidden();
+    }
+
+    // -------------------------------------------------------------------------
+    // Perilaku role lama di luar data induk tidak berubah
+    // -------------------------------------------------------------------------
+
+    public function test_bendahara_still_accesses_operational_routes(): void
+    {
+        $s = $this->setUpSchool();
+
+        foreach (['dashboard.bendahara', 'invoices.index', 'invoices.create', 'payments.index', 'verifications.index', 'reports.index', 'activity-logs.index'] as $routeName) {
+            $this->actingAs($s['bendahara'])
+                ->get(route($routeName))
+                ->assertOk();
+        }
+    }
+
+    public function test_bendahara_still_sees_students_list_when_creating_invoice(): void
+    {
+        $s = $this->setUpSchool();
+
+        $this->actingAs($s['bendahara'])
+            ->get(route('invoices.create'))
+            ->assertOk()
+            ->assertSee('Andi Saputra');
+    }
 
     public function test_wali_cannot_access_bendahara_dashboard(): void
     {
         $s = $this->setUpSchool();
         $this->actingAs($s['waliUser'])
             ->get(route('dashboard.bendahara'))
-            ->assertForbidden();
-    }
-
-    public function test_wali_cannot_access_students_index(): void
-    {
-        $s = $this->setUpSchool();
-        $this->actingAs($s['waliUser'])
-            ->get(route('students.index'))
             ->assertForbidden();
     }
 
@@ -58,10 +236,6 @@ class RbacTest extends TestCase
             ->assertForbidden();
     }
 
-    // -------------------------------------------------------------------------
-    // Kepala cannot reach operational (write) bendahara routes
-    // -------------------------------------------------------------------------
-
     public function test_kepala_cannot_access_invoices_create(): void
     {
         $s = $this->setUpSchool();
@@ -78,14 +252,6 @@ class RbacTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_kepala_cannot_access_students_index(): void
-    {
-        $s = $this->setUpSchool();
-        $this->actingAs($s['kepala'])
-            ->get(route('students.index'))
-            ->assertForbidden();
-    }
-
     public function test_kepala_cannot_access_wali_dashboard(): void
     {
         $s = $this->setUpSchool();
@@ -93,38 +259,6 @@ class RbacTest extends TestCase
             ->get(route('wali.dashboard'))
             ->assertForbidden();
     }
-
-    // -------------------------------------------------------------------------
-    // Bendahara can access operational routes
-    // -------------------------------------------------------------------------
-
-    public function test_bendahara_can_access_dashboard(): void
-    {
-        $s = $this->setUpSchool();
-        $this->actingAs($s['bendahara'])
-            ->get(route('dashboard.bendahara'))
-            ->assertOk();
-    }
-
-    public function test_bendahara_can_access_invoices(): void
-    {
-        $s = $this->setUpSchool();
-        $this->actingAs($s['bendahara'])
-            ->get(route('invoices.index'))
-            ->assertOk();
-    }
-
-    public function test_bendahara_can_access_verifications(): void
-    {
-        $s = $this->setUpSchool();
-        $this->actingAs($s['bendahara'])
-            ->get(route('verifications.index'))
-            ->assertOk();
-    }
-
-    // -------------------------------------------------------------------------
-    // Kepala can access read-only report routes
-    // -------------------------------------------------------------------------
 
     public function test_kepala_can_access_own_dashboard(): void
     {
@@ -178,5 +312,10 @@ class RbacTest extends TestCase
     public function test_guest_redirected_from_wali_dashboard(): void
     {
         $this->get(route('wali.dashboard'))->assertRedirect(route('login'));
+    }
+
+    public function test_guest_redirected_from_admin_dashboard(): void
+    {
+        $this->get(route('dashboard.admin'))->assertRedirect(route('login'));
     }
 }

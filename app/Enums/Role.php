@@ -4,6 +4,7 @@ namespace App\Enums;
 
 enum Role: string
 {
+    case Admin = 'admin';
     case Bendahara = 'bendahara';
     case Wali = 'wali';
     case KepalaSekolah = 'kepala_sekolah';
@@ -11,8 +12,9 @@ enum Role: string
     public function label(): string
     {
         return match ($this) {
+            self::Admin => 'Admin',
             self::Bendahara => 'Bendahara',
-            self::Wali => 'Wali Siswa',
+            self::Wali => 'Orang Tua/Wali',
             self::KepalaSekolah => 'Kepala Sekolah',
         };
     }

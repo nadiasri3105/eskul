@@ -22,7 +22,7 @@ class StudentStatusTest extends TestCase
     public function test_validation_accepts_tidak_aktif(): void
     {
         $s = $this->setUpSchool();
-        $this->actingAs($s['bendahara']);
+        $this->actingAs($s['admin']);
 
         Livewire::test(StudentsIndex::class)
             ->set('nis', '20260099')
@@ -47,7 +47,7 @@ class StudentStatusTest extends TestCase
     public function test_validation_rejects_legacy_values(): void
     {
         $s = $this->setUpSchool();
-        $this->actingAs($s['bendahara']);
+        $this->actingAs($s['admin']);
 
         foreach (['nonaktif', 'lulus'] as $legacy) {
             Livewire::test(StudentsIndex::class)

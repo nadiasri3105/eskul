@@ -59,6 +59,7 @@ class Login extends Component
         AuditLogger::log('login', null, 'Login berhasil', $user);
 
         return match ($user->role) {
+            Role::Admin         => redirect()->intended(route('dashboard.admin')),
             Role::Bendahara     => redirect()->intended(route('dashboard.bendahara')),
             Role::Wali          => redirect()->intended(route('wali.dashboard')),
             Role::KepalaSekolah => redirect()->intended(route('dashboard.kepala')),

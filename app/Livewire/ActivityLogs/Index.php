@@ -2,6 +2,7 @@
 
 namespace App\Livewire\ActivityLogs;
 
+use App\Livewire\Concerns\RequiresBendahara;
 use App\Models\ActivityLog;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -11,7 +12,7 @@ use Livewire\WithPagination;
 #[Layout('layouts.app', ['title' => 'Riwayat Aktivitas'])]
 class Index extends Component
 {
-    use WithPagination;
+    use RequiresBendahara, WithPagination;
 
     #[Url(history: true)]
     public string $search = '';

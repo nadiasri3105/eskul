@@ -105,7 +105,7 @@ class PaymentRateEntryYearTest extends TestCase
         $s = $this->setUpSchool();
         $this->createInvoiceForStudent($s, $s['student']->id, '2026-07');
 
-        $this->actingAs($s['bendahara']);
+        $this->actingAs($s['admin']);
 
         Livewire::test(PaymentRatesIndex::class)
             ->call('edit', $s['rate']->id)

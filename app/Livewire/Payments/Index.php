@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Payments;
 
+use App\Livewire\Concerns\RequiresBendahara;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Services\PaymentService;
@@ -14,7 +15,7 @@ use Livewire\WithPagination;
 #[Layout('layouts.app', ['title' => 'Pembayaran'])]
 class Index extends Component
 {
-    use WithPagination;
+    use RequiresBendahara, WithPagination;
 
     // Cash recording form
     public string $invoiceSearch = '';

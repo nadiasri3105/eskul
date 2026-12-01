@@ -63,6 +63,11 @@ class User extends Authenticatable
 
     // ---- Role helpers ----
 
+    public function isAdmin(): bool
+    {
+        return $this->role === Role::Admin;
+    }
+
     public function isBendahara(): bool
     {
         return $this->role === Role::Bendahara;
