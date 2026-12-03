@@ -27,8 +27,13 @@ class AccountingService
     /** Percobaan maksimal bila nomor bukti bentrok unique (kompetisi antar proses). */
     public const MAX_NUMBER_ATTEMPTS = 5;
 
-    /** Jenis transaksi yang dikenal (PRD F09: umum + penerimaan SPP tunai/transfer). */
-    public const TRANSACTION_TYPES = ['umum', 'spp_tunai', 'spp_transfer'];
+    /**
+     * Jenis transaksi yang dikenal (PRD F09: umum + penerimaan SPP tunai/
+     * transfer). 'koreksi' dipakai transaksi pembalik/pengganti hasil
+     * koreksi yang disetujui (Fase 4 Butir 1) — dibuat hanya oleh
+     * CorrectionService lewat jalur create+post yang sama.
+     */
+    public const TRANSACTION_TYPES = ['umum', 'spp_tunai', 'spp_transfer', 'koreksi'];
 
     // ---------------------------------------------------------------------
     // Validasi

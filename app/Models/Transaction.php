@@ -7,6 +7,7 @@ use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use RuntimeException;
 
@@ -78,6 +79,30 @@ class Transaction extends Model
         return $this->belongsTo(User::class, 'posted_by');
     }
 
+    public function corrections(): HasMany
+    {
+        return $this->hasMany(TransactionCorrection::class);
+    }
+
+    /**
+     * True bila transaksi ini adalah jurnal pembalik dari sebuah koreksi
+     * (transaction_corrections.reversal_transaction_id menunjuk sini).
+     * Transaksi pembalik tidak boleh dikoreksi lagi.
+     */
+    public function isReversal(): bool
+    {
+        return TransactionCorrection::where('reversal_transaction_id', $this->getKey())->exists();
+    }
+
+    /**
+     * True bila transaksi ini adalah jurnal pengganti dari sebuah koreksi.
+     * Transaksi pengganti boleh dikoreksi seperti transaksi biasa.
+     */
+    public function isReplacement(): bool
+    {
+        return TransactionCorrection::where('replacement_transaction_id', $this->getKey())->exists();
+    }
+
     // -------------------------------------------------------------------------
     // Jenis transaksi
     // -------------------------------------------------------------------------
@@ -98,6 +123,7 @@ class Transaction extends Model
         return match ($this->transaction_type) {
             'spp_tunai' => 'SPP Tunai',
             'spp_transfer' => 'SPP Transfer',
+            'koreksi' => 'Koreksi',
             default => 'Umum',
         };
     }

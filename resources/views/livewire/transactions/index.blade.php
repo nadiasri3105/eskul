@@ -55,6 +55,8 @@
                             <td class="px-4 py-3">
                                 @if ($transaction->isSpp())
                                     <span class="inline-flex items-center rounded-lencana bg-utama-50 px-2.5 py-0.5 text-keterangan font-medium text-utama-700">{{ $transaction->typeLabel() }}</span>
+                                @elseif ($transaction->transaction_type === 'koreksi')
+                                    <span class="inline-flex items-center rounded-lencana bg-peringatan-bg px-2.5 py-0.5 text-keterangan font-medium text-peringatan">{{ $transaction->typeLabel() }}</span>
                                 @else
                                     <span class="inline-flex items-center rounded-lencana bg-netral-100 px-2.5 py-0.5 text-keterangan font-medium text-netral-600">Umum</span>
                                 @endif
@@ -79,13 +81,22 @@
                                         <button wire:click="confirmDelete({{ $transaction->id }})" class="rounded-kecil p-1.5 text-netral-500 hover:bg-bahaya-bg hover:text-bahaya" title="Hapus draft"><x-icon name="trash" class="h-4 w-4" /></button>
                                     @elseif ($transaction->isSpp())
                                         {{-- Transaksi SPP otomatis: read-only, tidak ada tombol ubah/hapus. --}}
-                                        <span class="inline-flex items-center gap-1 text-keterangan text-netral-400" title="Transaksi SPP otomatis — tidak dapat diubah atau dihapus">
+                                        <span class="inline-flex items-center gap-1 text-keterangan text-netral-400" title="Pembatalan pembayaran SPP akan tersedia pada pembaruan berikutnya">
                                             <x-icon name="shield" class="h-4 w-4" /> SPP
                                         </span>
                                     @else
-                                        <a href="{{ route('journals.index') }}" class="rounded-kecil p-1.5 text-netral-500 hover:bg-netral-100 hover:text-netral-700" title="Sudah diposting — lihat di Jurnal Umum">
+                                        <a href="{{ route('transactions.show', $transaction) }}" class="rounded-kecil p-1.5 text-netral-500 hover:bg-utama-50 hover:text-utama-700" title="Detail transaksi, riwayat koreksi, dan ajukan koreksi">
                                             <x-icon name="eye" class="h-4 w-4" />
                                         </a>
+                                        @if (! $transaction->corrections()->where('status', \App\Enums\CorrectionStatus::Diajukan->value)->exists())
+                                            <a href="{{ route('transactions.show', $transaction) }}" class="rounded-kecil p-1.5 text-utama-500 hover:bg-utama-50 hover:text-utama-700" title="Ajukan koreksi ke Kepala Sekolah">
+                                                <x-icon name="pencil-square" class="h-4 w-4" />
+                                            </a>
+                                        @else
+                                            <span class="inline-flex items-center gap-1 text-keterangan text-peringatan" title="Masih ada pengajuan koreksi yang menunggu persetujuan">
+                                                <x-icon name="clock" class="h-4 w-4" /> Koreksi
+                                            </span>
+                                        @endif
                                     @endif
                                 </div>
                             </td>
