@@ -12,6 +12,7 @@ $navByRole = [
         ['route' => 'payment-types.index',    'label' => 'Jenis Pembayaran',   'icon' => 'credit-card',  'match' => 'payment-types.*'],
         ['route' => 'chart-of-accounts.index','label' => 'Bagan Akun',         'icon' => 'book-open',    'match' => 'chart-of-accounts.*'],
         ['route' => 'payment-rates.index',    'label' => 'Tarif',              'icon' => 'currency',     'match' => 'payment-rates.*'],
+        ['route' => 'guardian-link-requests.index', 'label' => 'Konfirmasi Wali', 'icon' => 'check-badge', 'match' => 'guardian-link-requests.*'],
     ],
     'bendahara' => [
         ['route' => 'dashboard.bendahara',  'label' => 'Dashboard',          'icon' => 'home',         'match' => 'dashboard.bendahara'],

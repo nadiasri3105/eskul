@@ -28,6 +28,9 @@ Route::get('/', function () {
 
 Route::get('/login', Login::class)->name('login')->middleware('guest');
 
+// Pendaftaran mandiri Orang Tua/Wali (PRD v1.4 F01).
+Route::get('/register', \App\Livewire\Auth\Register::class)->name('register')->middleware('guest');
+
 Route::post('/logout', function (\Illuminate\Http\Request $request) {
     $user = $request->user();
     if ($user) {
@@ -65,6 +68,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/payment-types',      \App\Livewire\PaymentTypes\Index::class)->name('payment-types.index');
     Route::get('/chart-of-accounts',  \App\Livewire\ChartOfAccounts\Index::class)->name('chart-of-accounts.index');
     Route::get('/payment-rates',      \App\Livewire\PaymentRates\Index::class)->name('payment-rates.index');
+    Route::get('/guardian-link-requests', \App\Livewire\GuardianLinkRequests\Index::class)->name('guardian-link-requests.index');
 });
 
 /*
@@ -86,6 +90,7 @@ Route::middleware(['auth', 'role:bendahara'])->group(function () {
 
     // Accounting (Fase 3 Butir 2 — PRD F09/F10)
     Route::get('/transactions', \App\Livewire\Transactions\Index::class)->name('transactions.index');
+    Route::get('/transactions/{transaction}', \App\Livewire\Transactions\Show::class)->name('transactions.show');
     Route::get('/journals',     \App\Livewire\Journals\Index::class)->name('journals.index');
     Route::get('/ledger',       \App\Livewire\Ledger\Index::class)->name('ledger.index');
 

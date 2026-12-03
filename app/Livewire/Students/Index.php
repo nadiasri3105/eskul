@@ -31,6 +31,9 @@ class Index extends Component
     #[Url(history: true)]
     public string $filterStatus = '';
 
+    #[Url(history: true)]
+    public string $filterCategory = '';
+
     public ?int $editingId = null;
     public string $nis = '';
     public string $name = '';
@@ -43,7 +46,7 @@ class Index extends Component
     public string $phone = '';
     public array $guardianIds = [];
     public string $guardianSearch = '';
-    public ?int $deleteId = null;
+    public string $category = 'reguler';
 
     protected function rules(): array
     {
@@ -54,6 +57,7 @@ class Index extends Component
             'class_id' => ['nullable', 'exists:classes,id'],
             'academic_year_id' => ['nullable', 'exists:academic_years,id'],
             'entry_year' => ['required', 'integer', 'min:2000', 'max:2100'],
+            'category' => ['required', 'in:reguler,beasiswa'],
             'status' => 'required|in:aktif,tidak_aktif',
             'address' => ['nullable', 'string', 'max:500'],
             'phone' => ['nullable', 'string', 'max:30'],
@@ -66,12 +70,14 @@ class Index extends Component
     public function updatingFilterClass(): void { $this->resetPage(); }
     public function updatingFilterEntryYear(): void { $this->resetPage(); }
     public function updatingFilterStatus(): void { $this->resetPage(); }
+    public function updatingFilterCategory(): void { $this->resetPage(); }
 
     public function create(): void
     {
         $this->resetForm();
         $this->academic_year_id = AcademicYear::active()->first()?->id;
         $this->entry_year = $this->defaultEntryYear();
+        $this->category = 'reguler';
         $this->dispatch('open-modal', name: 'form');
     }
 
@@ -93,6 +99,7 @@ class Index extends Component
         $this->class_id = $student->class_id;
         $this->academic_year_id = $student->academic_year_id;
         $this->entry_year = $student->entry_year ?? $this->defaultEntryYear();
+        $this->category = $student->category ?? 'reguler';
         $this->status = $student->status;
         $this->address = $student->address ?? '';
         $this->phone = $student->phone ?? '';
@@ -114,6 +121,7 @@ class Index extends Component
             'class_id' => $this->class_id ?: null,
             'academic_year_id' => $this->academic_year_id ?: null,
             'entry_year' => (int) $this->entry_year,
+            'category' => $this->category,
             'status' => $this->status,
             'address' => $this->address ?: null,
             'phone' => $this->phone ?: null,
@@ -171,28 +179,6 @@ class Index extends Component
         $this->resetForm();
     }
 
-    public function confirmDelete(int $id): void
-    {
-        $this->deleteId = $id;
-        $this->dispatch('open-modal', name: 'delete');
-    }
-
-    public function destroy(): void
-    {
-        try {
-            $student = Student::findOrFail($this->deleteId);
-            $name = $student->name;
-            $student->delete();
-            AuditLogger::log('delete_student', null, "Menghapus data siswa {$name}");
-            $this->dispatch('notify', type: 'success', message: 'Data siswa dihapus.');
-        } catch (\Illuminate\Database\QueryException $e) {
-            $this->dispatch('notify', type: 'error', message: 'Data siswa tidak dapat dihapus karena masih memiliki tagihan/pembayaran terkait.');
-        }
-
-        $this->dispatch('close-modal');
-        $this->deleteId = null;
-    }
-
     public function render()
     {
         $students = Student::query()
@@ -201,6 +187,7 @@ class Index extends Component
             ->when($this->filterClass, fn ($q) => $q->where('class_id', $this->filterClass))
             ->when($this->filterEntryYear !== '', fn ($q) => $q->where('entry_year', (int) $this->filterEntryYear))
             ->when($this->filterStatus, fn ($q) => $q->where('status', $this->filterStatus))
+            ->when($this->filterCategory !== '', fn ($q) => $q->where('category', $this->filterCategory))
             ->latest()
             ->paginate(15);
 
@@ -247,6 +234,7 @@ class Index extends Component
         $this->class_id = null;
         $this->academic_year_id = null;
         $this->entry_year = null;
+        $this->category = 'reguler';
         $this->status = 'aktif';
         $this->address = '';
         $this->phone = '';

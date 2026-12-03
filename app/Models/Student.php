@@ -20,6 +20,7 @@ class Student extends Model
         'class_id',
         'academic_year_id',
         'entry_year',
+        'category',
         'status',
         'address',
         'phone',
@@ -30,8 +31,18 @@ class Student extends Model
         return [
             'gender' => 'string',
             'entry_year' => 'integer',
+            'category' => 'string',
             'status' => 'string',
         ];
+    }
+
+    /** Label tampilan kategori untuk UI. */
+    public function categoryLabel(): string
+    {
+        return match ($this->category) {
+            'beasiswa' => 'Beasiswa',
+            default    => 'Reguler',
+        };
     }
 
     public function class(): BelongsTo
@@ -57,9 +68,24 @@ class Student extends Model
         return $this->hasMany(Invoice::class);
     }
 
+    public function linkRequests(): HasMany
+    {
+        return $this->hasMany(GuardianLinkRequest::class);
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('status', 'aktif');
+    }
+
+    public function scopeRegular(Builder $query): Builder
+    {
+        return $query->where('category', 'reguler');
+    }
+
+    public function scopeScholarship(Builder $query): Builder
+    {
+        return $query->where('category', 'beasiswa');
     }
 
     public function scopeForGuardian(Builder $query, Guardian $guardian): Builder

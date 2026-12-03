@@ -58,6 +58,15 @@
             <div class="rounded-sedang bg-white px-6 py-7 shadow-menu sm:px-8">
                 {{-- Garis atas aksen kuning --}}
                 <div class="mb-5 h-1 w-12 rounded-lencana bg-aksen"></div>
+                {{-- Flash setelah pendaftaran berhasil --}}
+                @if (session('register_success'))
+                    <div class="mb-4 flex items-start gap-2 rounded-sedang border-l-4 border-sukses bg-sukses-bg px-4 py-3 text-[12px] text-sukses">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="mt-0.5 h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                        <span>{{ session('register_success') }}</span>
+                    </div>
+                @endif
                 {{ $slot }}
             </div>
 
