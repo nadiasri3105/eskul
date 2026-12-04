@@ -36,6 +36,10 @@
                     class="inline-flex items-center justify-center gap-2 rounded-kecil bg-utama-700 px-4 py-2 text-[13px] font-semibold text-white hover:bg-utama-900 transition-colors">
                 <x-icon name="plus" class="h-4 w-4" /> Tambah Siswa
             </button>
+            <a href="{{ route('students.import') }}"
+               class="inline-flex items-center justify-center gap-2 rounded-kecil border border-utama-700 bg-white px-4 py-2 text-[13px] font-semibold text-utama-700 hover:bg-utama-50 transition-colors">
+                <x-icon name="upload" class="h-4 w-4" /> Impor
+            </a>
         </div>
     </div>
 

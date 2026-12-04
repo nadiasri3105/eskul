@@ -8,6 +8,10 @@
         <button wire:click="create" class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700">
             <x-icon name="plus" class="h-4 w-4" /> Tambah Wali
         </button>
+        <a href="{{ route('guardians.import') }}"
+           class="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-600 bg-white px-4 py-2 text-sm font-semibold text-brand-600 shadow-sm hover:bg-brand-50">
+            <x-icon name="upload" class="h-4 w-4" /> Impor
+        </a>
     </div>
 
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">

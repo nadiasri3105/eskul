@@ -61,9 +61,11 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/admin/dashboard', \App\Livewire\Dashboard\AdminDashboard::class)->name('dashboard.admin');
 
     Route::get('/students',            \App\Livewire\Students\Index::class)->name('students.index');
+    Route::get('/students/import',     \App\Livewire\Students\Import::class)->name('students.import');
     Route::get('/students/promotion',  \App\Livewire\Students\Promotion::class)->name('students.promotion');
     Route::get('/classes',            \App\Livewire\Classes\Index::class)->name('classes.index');
     Route::get('/guardians',          \App\Livewire\Guardians\Index::class)->name('guardians.index');
+    Route::get('/guardians/import',   \App\Livewire\Guardians\Import::class)->name('guardians.import');
     Route::get('/academic-years',     \App\Livewire\AcademicYears\Index::class)->name('academic-years.index');
     Route::get('/payment-types',      \App\Livewire\PaymentTypes\Index::class)->name('payment-types.index');
     Route::get('/chart-of-accounts',  \App\Livewire\ChartOfAccounts\Index::class)->name('chart-of-accounts.index');
