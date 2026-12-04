@@ -16,6 +16,7 @@ $navByRole = [
     ],
     'bendahara' => [
         ['route' => 'dashboard.bendahara',  'label' => 'Dashboard',          'icon' => 'home',         'match' => 'dashboard.bendahara'],
+        ['route' => 'bendahara.students.index', 'label' => 'Data Siswa',     'icon' => 'users',        'match' => 'bendahara.students.*'],
         ['route' => 'invoices.index',       'label' => 'Tagihan',            'icon' => 'document-text','match' => 'invoices.*'],
         ['route' => 'payments.index',       'label' => 'Pembayaran',         'icon' => 'banknotes',    'match' => 'payments.*'],
         ['route' => 'verifications.index',  'label' => 'Verifikasi Transfer','icon' => 'check-badge',  'match' => 'verifications.*'],

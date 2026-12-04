@@ -24,7 +24,6 @@ class Index extends Component
     public string $grade = 'X';
     public ?int $academic_year_id = null;
     public bool $is_active = true;
-    public ?int $deleteId = null;
 
     protected function rules(): array
     {
@@ -76,28 +75,6 @@ class Index extends Component
         $this->dispatch('close-modal');
         $this->dispatch('notify', type: 'success', message: 'Kelas berhasil disimpan.');
         $this->resetForm();
-    }
-
-    public function confirmDelete(int $id): void
-    {
-        $this->deleteId = $id;
-        $this->dispatch('open-modal', name: 'delete');
-    }
-
-    public function destroy(): void
-    {
-        try {
-            $class = SchoolClass::findOrFail($this->deleteId);
-            $name = $class->name;
-            $class->delete();
-            AuditLogger::log('delete_class', null, "Menghapus kelas {$name}");
-            $this->dispatch('notify', type: 'success', message: 'Kelas dihapus.');
-        } catch (\Illuminate\Database\QueryException $e) {
-            $this->dispatch('notify', type: 'error', message: 'Kelas tidak dapat dihapus karena masih memiliki siswa/tarif terkait.');
-        }
-
-        $this->dispatch('close-modal');
-        $this->deleteId = null;
     }
 
     public function render()

@@ -79,6 +79,9 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
 Route::middleware(['auth', 'role:bendahara'])->group(function () {
     Route::get('/bendahara/dashboard', BendaharaDashboard::class)->name('dashboard.bendahara');
 
+    // Tampilan Data Siswa read-only untuk Bendahara (PRD v1.4 F03 butir 10).
+    Route::get('/bendahara/students', \App\Livewire\Students\BendaharaIndex::class)->name('bendahara.students.index');
+
     // Billing
     Route::get('/invoices',          \App\Livewire\Invoices\Index::class)->name('invoices.index');
     Route::get('/invoices/create',   \App\Livewire\Invoices\Create::class)->name('invoices.create');

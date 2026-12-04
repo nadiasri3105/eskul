@@ -48,12 +48,17 @@ class Promotion extends Component
             return;
         }
 
+        // PRD v1.4 F03 butir 4: kelas XII default "Tidak Melanjutkan",
+        // kelas X dan XI default "Naik Kelas". Admin tetap bisa mengubah.
+        $defaultDecision = $class->grade === 'XII' ? 'tidak_melanjutkan' : 'naik';
+        $defaultTargetClass = $defaultDecision === 'naik' ? $this->suggestNextClass($class) : null;
+
         $this->rows = $students->map(fn (Student $student) => [
             'id' => $student->id,
             'nis' => $student->nis,
             'name' => $student->name,
-            'decision' => 'naik',
-            'target_class_id' => $this->suggestNextClass($class),
+            'decision' => $defaultDecision,
+            'target_class_id' => $defaultTargetClass,
         ])->all();
 
         $this->step = self::STEP_REVIEW;
