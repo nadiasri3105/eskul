@@ -73,6 +73,50 @@ class PaymentService
     }
 
     /**
+     * Fase 2b — submit transfer atau QRIS dengan method yang bisa dipilih.
+     * Sama seperti submitTransfer tapi menerima method eksplisit.
+     */
+    public function submitTransferWithMethod(Invoice $invoice, float $amount, $proof, User $wali, string $method, ?string $notes = null): Payment
+    {
+        $this->ensureWaliOwnsInvoice($wali, $invoice);
+
+        return DB::transaction(function () use ($invoice, $amount, $proof, $wali, $method, $notes) {
+            $invoice = Invoice::lockForUpdate()->findOrFail($invoice->id);
+
+            if ($invoice->isPaid()) {
+                throw ValidationException::withMessages([
+                    'amount' => 'Tagihan '.$invoice->invoice_number.' sudah lunas.',
+                ]);
+            }
+
+            $this->validatePaymentAmount($invoice, $amount);
+
+            $path = $proof->store('proofs', 'local');
+
+            $payment = Payment::create([
+                'transaction_number' => $this->generateTransactionNumber(),
+                'invoice_id'         => $invoice->id,
+                'amount'             => $amount,
+                'payment_method'     => in_array($method, ['qris', 'transfer']) ? $method : 'transfer',
+                'status'             => 'pending',
+                'payment_date'       => now()->toDateString(),
+                'proof_path'         => $path,
+                'submitted_by'       => $wali->id,
+                'notes'              => $notes,
+            ]);
+
+            AuditLogger::log(
+                'submit_transfer',
+                $payment,
+                "Mengajukan pembayaran {$method} {$payment->transaction_number} sebesar ".number_format($amount, 0, ',', '.')." untuk tagihan {$invoice->invoice_number}.",
+                $wali,
+            );
+
+            return $payment->fresh();
+        });
+    }
+
+    /**
      * Submit a transfer payment (by a guardian). Stored as pending; not
      * counted toward paid totals until verified by the bendahara.
      *

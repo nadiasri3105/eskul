@@ -17,7 +17,7 @@
                         <th class="px-4 py-2.5">Metode</th>
                         <th class="px-4 py-2.5">Tanggal</th>
                         <th class="px-4 py-2.5">Status</th>
-                        <th class="px-4 py-2.5">Kwitansi</th>
+                        <th class="px-4 py-2.5 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -32,15 +32,31 @@
                             <td class="px-4 py-2 text-netral-600">{{ $payment->methodLabel() }}</td>
                             <td class="px-4 py-2 text-netral-600">{{ $payment->payment_date->format('d M Y') }}</td>
                             <td class="px-4 py-2"><x-status-badge :status="$payment->status" type="payment" /></td>
-                            <td class="px-4 py-2">
-                                @if ($payment->status === 'verified')
-                                    <a href="{{ route('payments.receipt', $payment) }}" target="_blank"
-                                       class="text-utama-700 hover:text-utama-900 transition-colors" title="Cetak Kwitansi">
-                                        <x-icon name="printer" class="h-4 w-4" />
-                                    </a>
-                                @else
-                                    <span class="text-netral-300">—</span>
-                                @endif
+                            <td class="px-4 py-2 text-right">
+                                <div class="flex justify-end items-center gap-1">
+                                    @if ($payment->proof_path)
+                                        {{-- Preview bukti (inline) --}}
+                                        <a href="{{ route('payments.proof', $payment) }}" target="_blank"
+                                           class="rounded-kecil p-1.5 text-netral-500 hover:bg-utama-50 hover:text-utama-700 transition-colors"
+                                           title="Lihat bukti pembayaran">
+                                            <x-icon name="eye" class="h-4 w-4" />
+                                        </a>
+                                    @endif
+                                    @if ($payment->status === 'verified')
+                                        {{-- Unduh PDF kwitansi --}}
+                                        <a href="{{ route('payments.receipt.pdf', $payment) }}"
+                                           class="rounded-kecil p-1.5 text-netral-500 hover:bg-utama-50 hover:text-utama-700 transition-colors"
+                                           title="Unduh kwitansi PDF">
+                                            <x-icon name="document-arrow-down" class="h-4 w-4" />
+                                        </a>
+                                        {{-- Cetak kwitansi (halaman print) --}}
+                                        <a href="{{ route('payments.receipt', $payment) }}" target="_blank"
+                                           class="rounded-kecil p-1.5 text-netral-500 hover:bg-utama-50 hover:text-utama-700 transition-colors"
+                                           title="Cetak kwitansi">
+                                            <x-icon name="printer" class="h-4 w-4" />
+                                        </a>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty

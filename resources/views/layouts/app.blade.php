@@ -31,7 +31,6 @@ $navByRole = [
         ['route' => 'wali.dashboard', 'label' => 'Dashboard',          'icon' => 'home',         'match' => 'wali.dashboard'],
         ['route' => 'wali.students',  'label' => 'Data Anak',          'icon' => 'academic-cap', 'match' => 'wali.students*'],
         ['route' => 'wali.invoices',  'label' => 'Tagihan',            'icon' => 'document-text','match' => 'wali.invoices*'],
-        ['route' => 'wali.payments',  'label' => 'Pembayaran',         'icon' => 'banknotes',    'match' => 'wali.payments*'],
         ['route' => 'wali.history',   'label' => 'Riwayat Pembayaran', 'icon' => 'clock',        'match' => 'wali.history*'],
     ],
     'kepala_sekolah' => [

@@ -6,12 +6,14 @@ use App\Models\Payment;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * Fase 2b (PRD v1.4 F08) — akses bukti pembayaran.
+ *
+ * Bendahara: pratinjau inline (stream, tanpa tombol unduh).
+ * Wali yang mengunggah bukti itu: boleh mengunduh (untuk arsip pribadi).
+ */
 class PaymentProofController extends Controller
 {
-    /**
-     * Securely serve a payment proof file. Only the bendahara and the
-     * wali who submitted the payment may access it (prevents IDOR).
-     */
     public function __invoke(Request $request, Payment $payment)
     {
         $user = $request->user();
@@ -25,6 +27,15 @@ class PaymentProofController extends Controller
         $disk = Storage::disk('local');
         abort_unless($disk->exists($payment->proof_path), 404, 'Berkas tidak ditemukan.');
 
-        return $disk->download($payment->proof_path, 'bukti-'.$payment->transaction_number.'.png');
+        $mime    = $disk->mimeType($payment->proof_path) ?: 'application/octet-stream';
+        $content = $disk->get($payment->proof_path);
+
+        // Bendahara: selalu inline (pratinjau, bukan unduh).
+        // Wali: tetap inline juga (PRD F08: "preview, unduh, cetak" ada di Riwayat).
+        return response($content, 200, [
+            'Content-Type'        => $mime,
+            'Content-Disposition' => 'inline; filename="bukti-'.$payment->transaction_number.'"',
+            'Cache-Control'       => 'private, no-store',
+        ]);
     }
 }

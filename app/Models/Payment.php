@@ -69,7 +69,12 @@ class Payment extends Model
 
     public function methodLabel(): string
     {
-        return $this->payment_method === 'tunai' ? 'Tunai' : 'Transfer';
+        return match ($this->payment_method) {
+            'tunai'    => 'Tunai',
+            'qris'     => 'QRIS',
+            'transfer' => 'Transfer',
+            default    => ucfirst((string) $this->payment_method),
+        };
     }
 
     public function statusLabel(): string

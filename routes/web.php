@@ -57,6 +57,11 @@ Route::middleware(['auth', 'role:bendahara,wali'])
     ->get('/receipts/{payment}', \App\Livewire\Wali\Receipt::class)
     ->name('payments.receipt');
 
+// Fase 2b: unduh kwitansi sebagai PDF (dompdf).
+Route::middleware(['auth', 'role:bendahara,wali'])
+    ->get('/receipts/{payment}/pdf', \App\Http\Controllers\ReceiptPdfController::class)
+    ->name('payments.receipt.pdf');
+
 /*
 |--------------------------------------------------------------------------
 | Admin routes (data induk sekolah)
@@ -128,7 +133,8 @@ Route::middleware(['auth', 'role:wali'])->prefix('wali')->name('wali.')->group(f
     Route::get('/students',           \App\Livewire\Wali\Students::class)->name('students');
     Route::get('/invoices',           \App\Livewire\Wali\Invoices::class)->name('invoices');
     Route::get('/invoices/{invoice}', \App\Livewire\Wali\InvoiceShow::class)->name('invoices.show');
-    Route::get('/payments',           \App\Livewire\Wali\Payments::class)->name('payments');
+    // Fase 2b: menu Pembayaran dihapus; redirect ke Tagihan agar link lama tidak 404.
+    Route::redirect('/payments', '/wali/invoices')->name('payments');
     Route::get('/history',            \App\Livewire\Wali\History::class)->name('history');
 });
 
