@@ -13,6 +13,7 @@ $navByRole = [
         ['route' => 'chart-of-accounts.index','label' => 'Bagan Akun',         'icon' => 'book-open',    'match' => 'chart-of-accounts.*'],
         ['route' => 'payment-rates.index',    'label' => 'Tarif',              'icon' => 'currency',     'match' => 'payment-rates.*'],
         ['route' => 'guardian-link-requests.index', 'label' => 'Konfirmasi Wali', 'icon' => 'check-badge', 'match' => 'guardian-link-requests.*'],
+        ['route' => 'school-settings.index',       'label' => 'Pengaturan Pembayaran', 'icon' => 'cog',    'match' => 'school-settings.*'],
     ],
     'bendahara' => [
         ['route' => 'dashboard.bendahara',  'label' => 'Dashboard',          'icon' => 'home',         'match' => 'dashboard.bendahara'],

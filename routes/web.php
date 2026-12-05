@@ -42,6 +42,11 @@ Route::post('/logout', function (\Illuminate\Http\Request $request) {
     return redirect()->route('login');
 })->name('logout')->middleware('auth');
 
+// QRIS preview — semua pengguna terautentikasi (Wali butuh ini untuk pop-up pembayaran).
+Route::middleware('auth')
+    ->get('/admin/qris-preview', \App\Http\Controllers\QrisPreviewController::class)
+    ->name('admin.qris.preview');
+
 // Secure proof file download (bendahara or the wali who submitted it).
 Route::middleware('auth')
     ->get('/payments/{payment}/proof', \App\Http\Controllers\PaymentProofController::class)
@@ -71,6 +76,7 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::get('/chart-of-accounts',  \App\Livewire\ChartOfAccounts\Index::class)->name('chart-of-accounts.index');
     Route::get('/payment-rates',      \App\Livewire\PaymentRates\Index::class)->name('payment-rates.index');
     Route::get('/guardian-link-requests', \App\Livewire\GuardianLinkRequests\Index::class)->name('guardian-link-requests.index');
+    Route::get('/school-settings',    \App\Livewire\Admin\SchoolSettings::class)->name('school-settings.index');
 });
 
 /*
