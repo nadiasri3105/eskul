@@ -30,7 +30,7 @@ class InvoiceTest extends TestCase
 
         Livewire::test(Create::class)
             ->set('student_id', $s['student']->id)
-            ->set('payment_type_id', $s['sppType']->id)
+            ->set('payment_type_ids', [$s['sppType']->id])
             ->set('academic_year_id', $s['ay']->id)
             ->set('period', '2026-07')
             ->set('due_date', '2026-08-05')

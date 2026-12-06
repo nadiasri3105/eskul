@@ -101,7 +101,8 @@ Route::middleware(['auth', 'role:bendahara'])->group(function () {
     Route::get('/invoices/{invoice}',\App\Livewire\Invoices\Show::class)->name('invoices.show');
 
     // Payments & verification
-    Route::get('/payments',      \App\Livewire\Payments\Index::class)->name('payments.index');
+    // Fase 3: alur SPP tunai dipindah ke Input Transaksi; /payments redirect.
+    Route::redirect('/payments', '/transactions')->name('payments.index');
     Route::get('/verifications', \App\Livewire\Verifications\Index::class)->name('verifications.index');
 
     // Accounting (Fase 3 Butir 2 — PRD F09/F10)
@@ -133,7 +134,7 @@ Route::middleware(['auth', 'role:wali'])->prefix('wali')->name('wali.')->group(f
     Route::get('/students',           \App\Livewire\Wali\Students::class)->name('students');
     Route::get('/invoices',           \App\Livewire\Wali\Invoices::class)->name('invoices');
     Route::get('/invoices/{invoice}', \App\Livewire\Wali\InvoiceShow::class)->name('invoices.show');
-    // Fase 2b: menu Pembayaran dihapus; redirect ke Tagihan agar link lama tidak 404.
+    // Fase 2b: menu Pembayaran Wali digabung ke Tagihan.
     Route::redirect('/payments', '/wali/invoices')->name('payments');
     Route::get('/history',            \App\Livewire\Wali\History::class)->name('history');
 });

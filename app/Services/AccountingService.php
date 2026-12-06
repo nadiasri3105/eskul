@@ -73,6 +73,52 @@ class AccountingService
     // Create
     // ---------------------------------------------------------------------
 
+    /**
+     * Fase 3 (PRD v1.4 F09) — simpan SPP Tunai sebagai Draft.
+     * Berbeda dengan recordSppCashPayment (langsung posted), ini menyimpan
+     * draft dulu. Posting dilakukan via post() yang sudah ada.
+     * invoice_id disimpan di field description sementara sampai posting.
+     */
+    public function createSppDraft(array $data, User $user, int $invoiceId): Transaction
+    {
+        $validated = $this->validate($data);
+
+        return DB::transaction(function () use ($validated, $user, $invoiceId) {
+            $transaction = $this->persistWithUniqueNumber(function () use ($validated, $user, $invoiceId) {
+                $t = new Transaction;
+                $t->fill([
+                    'transaction_type'  => $validated['transaction_type'],
+                    'transaction_date'  => $validated['transaction_date'],
+                    'description'       => $validated['description'],
+                    'amount'            => $validated['amount'],
+                    'status'            => TransactionStatus::Draft,
+                    'debit_account_id'  => $validated['debit_account_id'],
+                    'credit_account_id' => $validated['credit_account_id'],
+                    'payment_id'        => null, // belum ada payment; dibuat saat Posting
+                    'created_by'        => $user->id,
+                ]);
+                // Simpan invoice_id di meta sementara lewat description JSON.
+                // Simpan invoice_id sebagai notes — gunakan kolom description dgn prefix khusus.
+                // Lebih bersih: simpan di transaction table langsung. Gunakan description yg sudah ada.
+                return $t;
+            });
+
+            // Simpan invoice_id di properties untuk Posting (lewat memo di description).
+            // Karena tidak ada kolom khusus, encode di description: "[INV:{id}] deskripsi"
+            $transaction->description = "[INV:{$invoiceId}] ".$transaction->description;
+            $transaction->save();
+
+            AuditLogger::log(
+                'create_spp_draft',
+                $transaction,
+                "Draft SPP tunai {$transaction->transaction_number} untuk tagihan #{$invoiceId} sebesar Rp ".number_format((float) $transaction->amount, 0, ',', '.'),
+                $user,
+            );
+
+            return $transaction;
+        });
+    }
+
     public function create(array $data, User $user): Transaction
     {
         $validated = $this->validate($data);
@@ -245,6 +291,14 @@ class AccountingService
                 );
             }
 
+            // Jika transaksi SPP tunai dari draft (ada prefix [INV:id]),
+            // selesaikan pembayaran SEBELUM transisi posted supaya
+            // payment_id tersimpan dalam satu save (observer Transaction
+            // menolak save kedua setelah posted).
+            if ($t->transaction_type === 'spp_tunai' && $t->payment_id === null) {
+                $this->completeSppDraftPosting($t, $user);
+            }
+
             // Transisi draft -> posted: hanya status, posted_at, posted_by.
             $t->status = TransactionStatus::Posted;
             $t->posted_at = now();
@@ -262,6 +316,39 @@ class AccountingService
 
             return $t->fresh();
         });
+    }
+
+    /**
+     * Saat memposting draft SPP tunai (ada prefix [INV:id] di description),
+     * selesaikan: buat payment terverifikasi, update invoice, tautkan payment ke transaksi.
+     */
+    protected function completeSppDraftPosting(Transaction $t, User $user): void
+    {
+        // Ekstrak invoice_id dari description prefix "[INV:{id}]".
+        if (! preg_match('/^\[INV:(\d+)\]/', (string) $t->description, $m)) {
+            return; // Tidak ada prefix — transaksi SPP otomatis lama, skip.
+        }
+
+        $invoiceId = (int) $m[1];
+        $invoice   = \App\Models\Invoice::lockForUpdate()->find($invoiceId);
+
+        if (! $invoice) {
+            throw new RuntimeException("Tagihan #{$invoiceId} tidak ditemukan saat memposting SPP tunai.");
+        }
+
+        if ((float) $invoice->remaining_amount < (float) $t->amount - 0.0001) {
+            throw new RuntimeException(
+                "Nominal Rp ".number_format((float) $t->amount, 0, ',', '.')
+                ." melebihi sisa tagihan Rp ".number_format((float) $invoice->remaining_amount, 0, ',', '.')."."
+            );
+        }
+
+        $paymentService = app(\App\Services\PaymentService::class);
+        $payment = $paymentService->recordCashPayment($invoice, (float) $t->amount, $user);
+
+        // Set payment_id di model (belum save — akan tersave bersama
+        // transisi posted di post(); save terpisah akan ditolak observer).
+        $t->payment_id = $payment->id;
     }
 
     /**
@@ -284,9 +371,11 @@ class AccountingService
      */
     protected function assertNotSpp(Transaction $transaction, string $verb): void
     {
-        if ($transaction->isSpp()) {
+        // SPP otomatis (sudah punya payment_id) tidak bisa diubah.
+        // SPP draft (payment_id null, type spp_tunai) BISA diubah selama Draft.
+        if ($transaction->isSpp() && $transaction->payment_id !== null) {
             throw new RuntimeException(
-                'Transaksi '.$transaction->transaction_number.' ('.$transaction->typeLabel().') dibuat otomatis dari pembayaran dan tidak dapat '.$verb.'.'
+                'Transaksi '.$transaction->transaction_number.' ('.$transaction->typeLabel().') sudah diposting dan memiliki pembayaran terkait; tidak dapat '.$verb.'.'
             );
         }
     }

@@ -238,7 +238,7 @@ class RbacTest extends TestCase
     {
         $s = $this->setUpSchool();
 
-        foreach (['dashboard.bendahara', 'invoices.index', 'invoices.create', 'payments.index', 'verifications.index', 'reports.index', 'activity-logs.index'] as $routeName) {
+        foreach (['dashboard.bendahara', 'invoices.index', 'invoices.create', 'transactions.index', 'verifications.index', 'reports.index', 'activity-logs.index'] as $routeName) {
             $this->actingAs($s['bendahara'])
                 ->get(route($routeName))
                 ->assertOk();

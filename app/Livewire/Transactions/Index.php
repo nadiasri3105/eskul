@@ -5,8 +5,12 @@ namespace App\Livewire\Transactions;
 use App\Enums\TransactionStatus;
 use App\Livewire\Concerns\RequiresBendahara;
 use App\Models\ChartOfAccount;
+use App\Models\Invoice;
+use App\Models\SchoolClass;
+use App\Models\Student;
 use App\Models\Transaction;
 use App\Services\AccountingService;
+use App\Services\PaymentService;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -47,6 +51,14 @@ class Index extends Component
 
     /** Jenis alur transaksi — HANYA pembantu UI (tidak disimpan ke DB). */
     public string $flow = 'penerimaan';
+
+    // ---- SPP Tunai fields (hanya untuk flow = spp_tunai) ----
+    public ?int $sppClassId   = null;
+    public ?int $sppStudentId = null;
+    public ?int $sppInvoiceId = null;
+    public string $sppAmount  = '';
+    /** Sisa tagihan yang dipilih (read-only, diisi updatedSppInvoiceId). */
+    public string $sppRemaining = '';
 
     public ?int $editingId = null;
 
@@ -96,14 +108,57 @@ class Index extends Component
      */
     public function updatedFlow(string $value): void
     {
-        if (! in_array($value, ['penerimaan', 'pengeluaran'], true)) {
+        if (! in_array($value, ['penerimaan', 'pengeluaran', 'spp_tunai'], true)) {
             $this->flow = 'penerimaan';
+        }
+
+        if ($this->flow === 'spp_tunai') {
+            // Reset SPP fields saat alur diganti ke SPP tunai.
+            $this->sppClassId   = null;
+            $this->sppStudentId = null;
+            $this->sppInvoiceId = null;
+            $this->sppAmount    = '';
+            $this->sppRemaining = '';
+            return;
         }
 
         $this->applySuggestedAccounts(
             $this->flow === 'penerimaan' ? ['aset'] : ['beban'],
             $this->flow === 'penerimaan' ? ['pendapatan'] : ['aset'],
         );
+    }
+
+    /** Saat kelas diganti, reset siswa dan tagihan. */
+    public function updatedSppClassId(): void
+    {
+        $this->sppStudentId = null;
+        $this->sppInvoiceId = null;
+        $this->sppAmount    = '';
+        $this->sppRemaining = '';
+    }
+
+    /** Saat siswa diganti, reset tagihan. */
+    public function updatedSppStudentId(): void
+    {
+        $this->sppInvoiceId = null;
+        $this->sppAmount    = '';
+        $this->sppRemaining = '';
+    }
+
+    /** Saat tagihan diganti, isi sisa otomatis ke sppAmount. */
+    public function updatedSppInvoiceId(): void
+    {
+        if (! $this->sppInvoiceId) {
+            $this->sppAmount    = '';
+            $this->sppRemaining = '';
+            return;
+        }
+
+        $invoice = Invoice::find($this->sppInvoiceId);
+        if ($invoice) {
+            $this->sppRemaining = number_format((float) $invoice->remaining_amount, 0, ',', '.');
+            $this->sppAmount    = (string) (float) $invoice->remaining_amount;
+        }
     }
 
     public function create(): void
@@ -116,9 +171,9 @@ class Index extends Component
     {
         $transaction = Transaction::findOrFail($id);
 
-        // Transaksi SPP otomatis read-only; AccountingService juga
-        // menolak di lapisan bawah (posting guard tetap berlaku).
-        if ($transaction->isSpp()) {
+        // SPP otomatis (punya payment) read-only; SPP draft bisa diedit.
+        // AccountingService juga menolak di lapisan bawah.
+        if ($transaction->isSpp() && $transaction->payment_id !== null) {
             $this->dispatch('notify', type: 'error', message: 'Transaksi SPP ('.$transaction->typeLabel().') dibuat otomatis dari pembayaran dan tidak dapat diubah.');
 
             return;
@@ -157,7 +212,7 @@ class Index extends Component
         // Transaksi SPP tidak boleh diubah lewat aksi apa pun.
         if ($this->editingId !== null) {
             $editing = Transaction::find($this->editingId);
-            if ($editing === null || $editing->isSpp()) {
+            if ($editing === null || ($editing->isSpp() && $editing->payment_id !== null)) {
                 $this->dispatch('notify', type: 'error', message: 'Transaksi SPP dibuat otomatis dari pembayaran dan tidak dapat diubah.');
                 $this->dispatch('close-modal');
                 $this->resetForm();
@@ -214,7 +269,7 @@ class Index extends Component
             return;
         }
 
-        if ($transaction->isSpp()) {
+        if ($transaction->isSpp() && $transaction->payment_id !== null) {
             $this->dispatch('notify', type: 'error', message: 'Transaksi SPP dibuat otomatis dari pembayaran dan tidak dapat dihapus.');
 
             return;
@@ -235,8 +290,8 @@ class Index extends Component
             return;
         }
 
-        // Guard backend: transaksi SPP read-only walau tombol disembunyikan.
-        if ($transaction->isSpp()) {
+        // Guard backend: SPP otomatis read-only; SPP draft boleh dihapus.
+        if ($transaction->isSpp() && $transaction->payment_id !== null) {
             $this->dispatch('notify', type: 'error', message: 'Transaksi SPP dibuat otomatis dari pembayaran dan tidak dapat dihapus.');
             $this->dispatch('close-modal');
             $this->deleteId = null;
@@ -263,9 +318,10 @@ class Index extends Component
             return;
         }
 
-        // Transaksi SPP selalu sudah diposting otomatis; jangan pernah
-        // bisa diposting manual.
-        if ($transaction->isSpp() || $transaction->status === TransactionStatus::Posted) {
+        // SPP otomatis (punya payment) sudah posted; SPP draft justru
+        // harus diposting manual (alur baru Fase 3). Posted biasa ditolak.
+        $sppLocked = $transaction->isSpp() && $transaction->payment_id !== null;
+        if ($sppLocked || $transaction->status === TransactionStatus::Posted) {
             $this->dispatch('notify', type: 'error', message: 'Transaksi ini tidak bisa diposting manual.');
 
             return;
@@ -286,7 +342,7 @@ class Index extends Component
             return;
         }
 
-        if ($transaction->isSpp()) {
+        if ($transaction->isSpp() && $transaction->payment_id !== null) {
             $this->dispatch('notify', type: 'error', message: 'Transaksi SPP sudah diposting otomatis saat pembayaran dicatat.');
             $this->dispatch('close-modal');
             $this->postId = null;
@@ -303,6 +359,82 @@ class Index extends Component
 
         $this->dispatch('close-modal');
         $this->postId = null;
+    }
+
+    // ---- SPP Tunai ----
+
+    /**
+     * Simpan draft SPP Tunai. Berbeda dengan SPP otomatis (recordSppCashPayment),
+     * alur ini menyimpan Draft lebih dulu — pengguna harus menekan Posting.
+     * Ini sesuai PRD v1.4 F09: Simpan = Draft, Posting = Jurnal + update tagihan.
+     */
+    public function saveSppCash(): void
+    {
+        $this->validate([
+            'sppClassId'   => ['required', 'integer', 'exists:classes,id'],
+            'sppStudentId' => ['required', 'integer', 'exists:students,id'],
+            'sppInvoiceId' => ['required', 'integer', 'exists:invoices,id'],
+            'sppAmount'    => ['required', 'numeric', 'gt:0'],
+            'transaction_date' => ['required', 'date'],
+            'debit_account_id'  => ['required', 'integer'],
+            'credit_account_id' => ['required', 'integer'],
+        ], [
+            'sppClassId.required'    => 'Pilih kelas.',
+            'sppStudentId.required'  => 'Pilih siswa.',
+            'sppInvoiceId.required'  => 'Pilih tagihan.',
+            'sppAmount.required'     => 'Nominal wajib diisi.',
+            'sppAmount.gt'           => 'Nominal harus lebih dari 0.',
+            'transaction_date.required' => 'Tanggal wajib diisi.',
+            'debit_account_id.required'  => 'Akun Debit wajib dipilih.',
+            'credit_account_id.required' => 'Akun Kredit wajib dipilih.',
+        ]);
+
+        $invoice = Invoice::find($this->sppInvoiceId);
+        if (! $invoice) {
+            $this->dispatch('notify', type: 'error', message: 'Tagihan tidak ditemukan.');
+            return;
+        }
+
+        // Validasi backend: tagihan milik siswa yang dipilih, kelas benar.
+        if ((int) $invoice->student_id !== (int) $this->sppStudentId) {
+            $this->addError('sppInvoiceId', 'Tagihan tidak cocok dengan siswa yang dipilih.');
+            return;
+        }
+
+        $remaining = (float) $invoice->remaining_amount;
+        if ($remaining <= 0) {
+            $this->addError('sppInvoiceId', 'Tagihan ini sudah lunas.');
+            return;
+        }
+
+        $amount = (float) $this->sppAmount;
+        if ($amount > $remaining + 0.0001) {
+            $this->addError('sppAmount', 'Nominal melebihi sisa tagihan (Rp '.number_format($remaining, 0, ',', '.').').');
+            return;
+        }
+
+        $data = [
+            'transaction_type'  => 'spp_tunai',
+            'transaction_date'  => $this->transaction_date,
+            'description'       => 'SPP tunai '.$invoice->invoice_number.' — '.($invoice->student?->name ?? 'siswa'),
+            'amount'            => $this->sppAmount,
+            'debit_account_id'  => $this->debit_account_id,
+            'credit_account_id' => $this->credit_account_id,
+        ];
+
+        try {
+            // Simpan sebagai Draft (belum memengaruhi tagihan atau jurnal).
+            app(AccountingService::class)->createSppDraft($data, auth()->user(), $invoice->id);
+            $this->dispatch('notify', type: 'success', message: 'Draft SPP tunai berhasil disimpan. Tekan Posting untuk menyelesaikan.');
+            $this->dispatch('close-modal');
+            $this->resetForm();
+        } catch (ValidationException $e) {
+            foreach ($e->errors() as $field => $messages) {
+                $this->addError($field, $messages[0]);
+            }
+        } catch (RuntimeException $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+        }
     }
 
     public function render()
@@ -323,23 +455,47 @@ class Index extends Component
             ->orderByDesc('id')
             ->paginate(12);
 
-        // Akun aktif untuk dropdown (backend juga menolak akun nonaktif
-        // lewat AccountingService::validate).
         $accounts = ChartOfAccount::query()
             ->where('is_active', true)
             ->orderBy('code')
             ->get();
 
-        // Akun yang disarankan sesuai jenis alur (hanya pengisi cepat UI).
-        [$suggestedDebit, $suggestedCredit] = $this->flow === 'penerimaan'
-            ? [['aset'], ['pendapatan']]
-            : [['beban'], ['aset']];
+        // Data untuk form SPP Tunai.
+        $sppClasses  = SchoolClass::active()->orderBy('grade')->orderBy('name')->get();
+        $sppStudents = $this->sppClassId
+            ? Student::where('class_id', $this->sppClassId)->where('status', 'aktif')->orderBy('name')->get()
+            : collect();
+        $sppInvoices = $this->sppStudentId
+            ? Invoice::where('student_id', $this->sppStudentId)
+                ->whereIn('status', ['unpaid', 'partial', 'overdue'])
+                ->with('paymentType')
+                ->get()
+            : collect();
+
+        // Akun default SPP tunai (Kas debit, Pendapatan SPP kredit).
+        if ($this->flow === 'spp_tunai' && $this->debit_account_id === null) {
+            $kasAccount = ChartOfAccount::where('code', PaymentService::KAS_CODE)->where('is_active', true)->first();
+            $this->debit_account_id = $kasAccount?->id;
+        }
+        if ($this->flow === 'spp_tunai' && $this->credit_account_id === null) {
+            $sppAccount = ChartOfAccount::where('code', PaymentService::PENDAPATAN_SPP_CODE)->where('is_active', true)->first();
+            $this->credit_account_id = $sppAccount?->id;
+        }
+
+        [$suggestedDebit, $suggestedCredit] = match ($this->flow) {
+            'pengeluaran' => [['beban'], ['aset']],
+            'spp_tunai'   => [['aset'], ['pendapatan']],
+            default       => [['aset'], ['pendapatan']],
+        };
 
         return view('livewire.transactions.index', [
-            'transactions' => $transactions,
-            'accounts' => $accounts,
-            'suggestedDebitTypes' => $suggestedDebit,
+            'transactions'       => $transactions,
+            'accounts'           => $accounts,
+            'suggestedDebitTypes'  => $suggestedDebit,
             'suggestedCreditTypes' => $suggestedCredit,
+            'sppClasses'         => $sppClasses,
+            'sppStudents'        => $sppStudents,
+            'sppInvoices'        => $sppInvoices,
         ]);
     }
 
@@ -352,6 +508,12 @@ class Index extends Component
         $this->amount = '';
         $this->debit_account_id = null;
         $this->credit_account_id = null;
+        // SPP Tunai fields
+        $this->sppClassId   = null;
+        $this->sppStudentId = null;
+        $this->sppInvoiceId = null;
+        $this->sppAmount    = '';
+        $this->sppRemaining = '';
         $this->resetErrorBag();
     }
 

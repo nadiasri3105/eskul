@@ -145,12 +145,14 @@ class Transaction extends Model
             }
 
             // Transisi draft -> posted hanya boleh mengubah status,
-            // posted_at, dan posted_by (dipakai AccountingService::post()).
+            // posted_at, posted_by, dan payment_id (dipakai
+            // AccountingService::post() untuk mengaitkan payment SPP
+            // tunai draft saat diposting).
             if ($originalStatus === TransactionStatus::Draft
                 && $transaction->status === TransactionStatus::Posted
             ) {
                 $dirty = array_keys($transaction->getDirty());
-                $illegal = array_diff($dirty, ['status', 'posted_at', 'posted_by', 'updated_at']);
+                $illegal = array_diff($dirty, ['status', 'posted_at', 'posted_by', 'payment_id', 'updated_at']);
 
                 if ($illegal !== []) {
                     throw new RuntimeException(

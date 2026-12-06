@@ -10,6 +10,18 @@ use App\Services\InvoiceService;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
+/**
+ * Fase 3 (PRD v1.4 F07) — Buat Tagihan.
+ *
+ * Perubahan v1.4:
+ * - Jenis pembayaran berupa array checkbox (bukan dropdown tunggal).
+ * - Contoh periode diganti "Juli 2026".
+ * - Mode massal: checkbox sasaran "Siswa aktif Beasiswa" dan/atau "Siswa aktif Reguler".
+ * - Satu tagihan dibuat per siswa per jenis yang dipilih.
+ *
+ * Asumsi (PRD §6.3): siswa Beasiswa mendapat tagihan dengan tarif yang sama
+ * dengan Reguler; tidak ada diskon. Catat sebagai asumsi sampai dikonfirmasi.
+ */
 #[Layout('layouts.app', ['title' => 'Buat Tagihan'])]
 class Create extends Component
 {
@@ -17,8 +29,13 @@ class Create extends Component
 
     public bool $bulk = false;
 
+    // Single-student mode
     public ?int $student_id = null;
-    public ?int $payment_type_id = null;
+
+    // Baru: multi-jenis pembayaran (checkbox)
+    /** @var int[] */
+    public array $payment_type_ids = [];
+
     public ?int $academic_year_id = null;
     public ?int $entry_year = null;
     public string $period = '';
@@ -26,17 +43,22 @@ class Create extends Component
     public string $amount = '';
     public string $notes = '';
 
+    // Bulk: sasaran kategori
+    public bool $targetReguler  = true;
+    public bool $targetBeasiswa = true;
+
     protected function rules(): array
     {
         return [
-            'payment_type_id' => ['required', 'exists:payment_types,id'],
-            'academic_year_id' => ['required', 'exists:academic_years,id'],
-            'period' => ['required', 'string', 'max:40'],
-            'due_date' => ['required', 'date'],
-            'amount' => ['nullable', 'numeric', 'min:0.01'],
-            'notes' => ['nullable', 'string', 'max:500'],
-            'entry_year' => ['nullable', 'integer', 'min:2000', 'max:2100'],
-            'student_id' => ['nullable', 'exists:students,id'],
+            'payment_type_ids'   => ['required', 'array', 'min:1'],
+            'payment_type_ids.*' => ['exists:payment_types,id'],
+            'academic_year_id'   => ['required', 'exists:academic_years,id'],
+            'period'             => ['required', 'string', 'max:40'],
+            'due_date'           => ['required', 'date'],
+            'amount'             => ['nullable', 'numeric', 'min:0.01'],
+            'notes'              => ['nullable', 'string', 'max:500'],
+            'entry_year'         => ['nullable', 'integer', 'min:2000', 'max:2100'],
+            'student_id'         => ['nullable', 'exists:students,id'],
         ];
     }
 
@@ -54,24 +76,44 @@ class Create extends Component
             $this->validate(['student_id' => ['required', 'exists:students,id']]);
         }
 
-        $data = [
-            'payment_type_id' => $this->payment_type_id,
+        if (! $this->bulk && (! $this->targetReguler && ! $this->targetBeasiswa)) {
+            $this->dispatch('notify', type: 'error', message: 'Pilih minimal satu sasaran kategori siswa.');
+            return;
+        }
+
+        $baseData = [
             'academic_year_id' => $this->academic_year_id,
-            'period' => $this->period,
-            'due_date' => $this->due_date,
-            'notes' => $this->notes ?: null,
-            'amount' => $this->amount !== '' ? $this->amount : null,
+            'period'           => $this->period,
+            'due_date'         => $this->due_date,
+            'notes'            => $this->notes ?: null,
+            'amount'           => $this->amount !== '' ? $this->amount : null,
         ];
 
         try {
+            $totalCreated  = 0;
+            $totalSkipped  = 0;
+
+            foreach ($this->payment_type_ids as $typeId) {
+                $data = $baseData + ['payment_type_id' => $typeId];
+
+                if ($this->bulk) {
+                    $data['entry_year']        = $this->entry_year ?: null;
+                    $data['target_reguler']    = $this->targetReguler;
+                    $data['target_beasiswa']   = $this->targetBeasiswa;
+                    $result = $service->generateForPeriodFiltered($data, auth()->user());
+                    $totalCreated += $result['created'];
+                    $totalSkipped += $result['skipped'];
+                } else {
+                    $data['student_id'] = $this->student_id;
+                    $service->create($data, auth()->user());
+                    $totalCreated++;
+                }
+            }
+
             if ($this->bulk) {
-                $data['entry_year'] = $this->entry_year ?: null;
-                $result = $service->generateForPeriod($data, auth()->user());
-                $this->dispatch('notify', type: 'success', message: "Generate tagihan selesai: {$result['created']} dibuat, {$result['skipped']} dilewati.");
+                $this->dispatch('notify', type: 'success', message: "Generate tagihan selesai: {$totalCreated} dibuat, {$totalSkipped} dilewati.");
             } else {
-                $data['student_id'] = $this->student_id;
-                $invoice = $service->create($data, auth()->user());
-                $this->dispatch('notify', type: 'success', message: "Tagihan {$invoice->invoice_number} berhasil dibuat.");
+                $this->dispatch('notify', type: 'success', message: "{$totalCreated} tagihan berhasil dibuat.");
             }
 
             return $this->redirect(route('invoices.index'), navigate: false);
@@ -84,10 +126,10 @@ class Create extends Component
 
     public function render()
     {
-        $students = Student::active()->orderBy('name')->get();
+        $students     = Student::active()->orderBy('name')->get();
         $paymentTypes = PaymentType::active()->orderBy('name')->get();
         $academicYears = AcademicYear::orderByDesc('name')->get();
-        $entryYears = range($this->defaultEntryYear() + 1, $this->defaultEntryYear() - 8);
+        $entryYears   = range($this->defaultEntryYear() + 1, $this->defaultEntryYear() - 8);
 
         return view('livewire.invoices.create', compact('students', 'paymentTypes', 'academicYears', 'entryYears'));
     }

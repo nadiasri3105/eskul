@@ -75,11 +75,11 @@
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <div class="flex justify-end gap-1">
-                                    @if ($transaction->status === \App\Enums\TransactionStatus::Draft && ! $transaction->isSpp())
+                                    @if ($transaction->status === \App\Enums\TransactionStatus::Draft && ! ($transaction->isSpp() && $transaction->payment_id !== null))
                                         <button wire:click="edit({{ $transaction->id }})" class="rounded-kecil p-1.5 text-netral-500 hover:bg-utama-50 hover:text-utama-700" title="Ubah draft"><x-icon name="pencil" class="h-4 w-4" /></button>
                                         <button wire:click="confirmPost({{ $transaction->id }})" class="rounded-kecil p-1.5 text-sukses hover:bg-sukses-bg" title="Posting ke jurnal"><x-icon name="check" class="h-4 w-4" /></button>
                                         <button wire:click="confirmDelete({{ $transaction->id }})" class="rounded-kecil p-1.5 text-netral-500 hover:bg-bahaya-bg hover:text-bahaya" title="Hapus draft"><x-icon name="trash" class="h-4 w-4" /></button>
-                                    @elseif ($transaction->isSpp())
+                                    @elseif ($transaction->isSpp() && $transaction->payment_id !== null)
                                         {{-- Transaksi SPP otomatis: read-only, tidak ada tombol ubah/hapus. --}}
                                         <span class="inline-flex items-center gap-1 text-keterangan text-netral-400" title="Pembatalan pembayaran SPP akan tersedia pada pembaruan berikutnya">
                                             <x-icon name="shield" class="h-4 w-4" /> SPP
@@ -119,9 +119,98 @@
                         class="block w-full rounded-sedang border-netral-300 shadow-sm focus:border-utama-500 focus:ring-utama-500">
                     <option value="penerimaan">Penerimaan</option>
                     <option value="pengeluaran">Pengeluaran</option>
+                    <option value="spp_tunai">Pembayaran SPP Tunai</option>
                 </select>
-                <p class="mt-1 text-keterangan text-netral-500">Jenis hanya membantu menyarankan akun; bisa diganti bebas.</p>
+                <p class="mt-1 text-keterangan text-netral-500">
+                    @if ($flow === 'spp_tunai') Pilih kelas, siswa, tagihan, dan isi nominal. @else Jenis hanya membantu menyarankan akun; bisa diganti bebas. @endif
+                </p>
             </div>
+
+            @if ($flow === 'spp_tunai')
+                {{-- Form SPP Tunai --}}
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="mb-1 block text-dasar font-medium text-netral-800">Kelas <span class="text-utama-500">*</span></label>
+                        <select wire:model.live="sppClassId"
+                                class="block w-full rounded-sedang border-netral-300 shadow-sm focus:border-utama-500 focus:ring-utama-500">
+                            <option value="">— Pilih Kelas —</option>
+                            @foreach ($sppClasses as $class)
+                                <option value="{{ $class->id }}">{{ $class->name }}</option>
+                            @endforeach
+                        </select>
+                        @error('sppClassId')<p class="mt-1 text-dasar text-bahaya">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-dasar font-medium text-netral-800">Siswa <span class="text-utama-500">*</span></label>
+                        <select wire:model.live="sppStudentId"
+                                class="block w-full rounded-sedang border-netral-300 shadow-sm focus:border-utama-500 focus:ring-utama-500"
+                                @if(! $sppClassId) disabled @endif>
+                            <option value="">— Pilih Siswa —</option>
+                            @foreach ($sppStudents as $student)
+                                <option value="{{ $student->id }}">{{ $student->name }}</option>
+                            @endforeach
+                        </select>
+                        @error('sppStudentId')<p class="mt-1 text-dasar text-bahaya">{{ $message }}</p>@enderror
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="mb-1 block text-dasar font-medium text-netral-800">Tagihan <span class="text-utama-500">*</span></label>
+                        <select wire:model.live="sppInvoiceId"
+                                class="block w-full rounded-sedang border-netral-300 shadow-sm focus:border-utama-500 focus:ring-utama-500"
+                                @if(! $sppStudentId) disabled @endif>
+                            <option value="">— Pilih Tagihan —</option>
+                            @foreach ($sppInvoices as $inv)
+                                <option value="{{ $inv->id }}">{{ $inv->invoice_number }} — {{ $inv->paymentType->name }} / {{ $inv->period }} (Sisa: Rp {{ number_format($inv->remaining_amount,0,',','.') }})</option>
+                            @endforeach
+                        </select>
+                        @error('sppInvoiceId')<p class="mt-1 text-dasar text-bahaya">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-dasar font-medium text-netral-800">Nominal (Rp) <span class="text-utama-500">*</span></label>
+                        <input wire:model="sppAmount" type="number" step="0.01" min="0"
+                               placeholder="{{ $sppRemaining ? 'Sisa: Rp '.$sppRemaining : 'Masukkan nominal' }}"
+                               class="block w-full rounded-sedang border-netral-300 shadow-sm focus:border-utama-500 focus:ring-utama-500">
+                        @if ($sppRemaining)
+                            <p class="mt-1 text-keterangan text-netral-500">Sisa tagihan: Rp {{ $sppRemaining }}. Boleh sebagian.</p>
+                        @endif
+                        @error('sppAmount')<p class="mt-1 text-dasar text-bahaya">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-dasar font-medium text-netral-800">Tanggal <span class="text-utama-500">*</span></label>
+                        <input wire:model="transaction_date" type="date"
+                               class="block w-full rounded-sedang border-netral-300 shadow-sm focus:border-utama-500 focus:ring-utama-500">
+                        @error('transaction_date')<p class="mt-1 text-dasar text-bahaya">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-dasar font-medium text-netral-800">Akun Debit <span class="text-utama-500">*</span></label>
+                        <select wire:model="debit_account_id"
+                                class="block w-full rounded-sedang border-netral-300 shadow-sm focus:border-utama-500 focus:ring-utama-500">
+                            <option value="">Pilih akun debit (default: Kas)</option>
+                            @foreach ($accounts as $account)
+                                <option value="{{ $account->id }}">{{ $account->code }} — {{ $account->name }}</option>
+                            @endforeach
+                        </select>
+                        @error('debit_account_id')<p class="mt-1 text-dasar text-bahaya">{{ $message }}</p>@enderror
+                    </div>
+                    <div>
+                        <label class="mb-1 block text-dasar font-medium text-netral-800">Akun Kredit <span class="text-utama-500">*</span></label>
+                        <select wire:model="credit_account_id"
+                                class="block w-full rounded-sedang border-netral-300 shadow-sm focus:border-utama-500 focus:ring-utama-500">
+                            <option value="">Pilih akun kredit (default: Pendapatan SPP)</option>
+                            @foreach ($accounts as $account)
+                                <option value="{{ $account->id }}">{{ $account->code }} — {{ $account->name }}</option>
+                            @endforeach
+                        </select>
+                        @error('credit_account_id')<p class="mt-1 text-dasar text-bahaya">{{ $message }}</p>@enderror
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="open = false" class="rounded-sedang border border-netral-300 px-4 py-2 text-dasar font-medium text-netral-700 hover:bg-netral-100">Batal</button>
+                    <button type="button" wire:click="saveSppCash" class="inline-flex items-center gap-2 rounded-sedang bg-utama-500 px-4 py-2 text-dasar font-semibold text-white hover:bg-utama-700" wire:loading.attr="disabled">
+                        Simpan Draft SPP
+                    </button>
+                </div>
+            @else
+                {{-- Form Penerimaan / Pengeluaran --}}
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label class="mb-1 block text-dasar font-medium text-netral-800">Tanggal <span class="text-utama-500">*</span></label>
@@ -186,6 +275,7 @@
                     {{ $editingId ? 'Simpan Perubahan' : 'Simpan Draft' }}
                 </button>
             </div>
+            @endif
         </form>
     </x-modal>
 

@@ -123,6 +123,79 @@ class InvoiceService
     }
 
     /**
+     * Fase 3 (PRD v1.4 F07) — generate massal dengan filter kategori.
+     *
+     * Sama seperti generateForPeriod tapi mendukung $data['target_reguler']
+     * dan $data['target_beasiswa']. Asumsi: siswa beasiswa mendapat tarif
+     * yang sama dengan reguler.
+     *
+     * @return array{created: int, skipped: int}
+     */
+    public function generateForPeriodFiltered(array $data, User $creator): array
+    {
+        $paymentTypeId  = $data['payment_type_id'];
+        $academicYearId = $data['academic_year_id'];
+        $period         = $data['period'];
+        $dueDate        = $data['due_date'];
+        $entryYear      = $data['entry_year'] ?? null;
+        $targetReguler  = $data['target_reguler'] ?? true;
+        $targetBeasiswa = $data['target_beasiswa'] ?? true;
+
+        $categories = [];
+        if ($targetReguler)  $categories[] = 'reguler';
+        if ($targetBeasiswa) $categories[] = 'beasiswa';
+
+        if (empty($categories)) {
+            return ['created' => 0, 'skipped' => 0];
+        }
+
+        $students = Student::query()
+            ->where('status', 'aktif')
+            ->whereIn('category', $categories)
+            ->when($entryYear, fn ($q) => $q->where('entry_year', $entryYear))
+            ->orderBy('name')
+            ->get();
+
+        $created = 0;
+        $skipped = 0;
+
+        foreach ($students as $student) {
+            $exists = Invoice::where('student_id', $student->id)
+                ->where('payment_type_id', $paymentTypeId)
+                ->where('period', $period)
+                ->exists();
+            if ($exists) {
+                $skipped++;
+                continue;
+            }
+
+            try {
+                $this->create([
+                    'student_id'     => $student->id,
+                    'payment_type_id' => $paymentTypeId,
+                    'academic_year_id' => $academicYearId,
+                    'period'         => $period,
+                    'due_date'       => $dueDate,
+                    'notes'          => $data['notes'] ?? null,
+                    'amount'         => $data['amount'] ?? null,
+                ], $creator);
+                $created++;
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                $skipped++;
+            }
+        }
+
+        AuditLogger::log(
+            'generate_invoices',
+            null,
+            "Generate massal tagihan periode {$period} (kategori: ".implode(',', $categories)."): {$created} dibuat, {$skipped} dilewati.",
+            $creator,
+        );
+
+        return ['created' => $created, 'skipped' => $skipped];
+    }
+
+    /**
      * Generate invoices for all active students (optionally limited to an
      * angkatan / entry year) for a given period. Skips students who already
      * have an invoice for that student/payment_type/period combination.
