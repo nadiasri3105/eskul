@@ -3,6 +3,7 @@
 namespace App\Livewire\Dashboard;
 
 use App\Models\AcademicYear;
+use App\Models\ActivityLog;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Student;
@@ -31,6 +32,9 @@ class BendaharaDashboard extends Component
 
         $recentPayments = Payment::with(['invoice.student', 'submittedBy'])->latest()->limit(8)->get();
         $pendingVerifications = Payment::pending()->with(['invoice.student', 'invoice.paymentType', 'submittedBy'])->latest()->limit(6)->get();
+
+        // PRD v1.5 F02/F14: Riwayat Aktivitas (10 terbaru dari audit trail)
+        $activityLogs = ActivityLog::with('user')->latest()->limit(10)->get();
 
         // Monthly income chart (last 6 months) — SQLite-compatible
         $driver = DB::getDriverName();
@@ -63,7 +67,7 @@ class BendaharaDashboard extends Component
         return view('livewire.dashboard.bendahara', compact(
             'ay', 'totalInvoices', 'totalPaid', 'arrears', 'studentCount',
             'unpaidCount', 'paidCount', 'pendingCount', 'collectionPct',
-            'recentPayments', 'pendingVerifications',
+            'recentPayments', 'pendingVerifications', 'activityLogs',
             'monthlyIncome', 'monthlyArrears'
         ));
     }

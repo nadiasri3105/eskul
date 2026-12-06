@@ -82,36 +82,32 @@
 
     {{-- ===== TABEL + SIDEBAR ===== --}}
     <div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-3">
-        {{-- Transaksi terbaru --}}
+        {{-- Riwayat Aktivitas (PRD v1.5 F02/F14) --}}
         <div class="lg:col-span-2 overflow-hidden rounded-sedang border border-netral-300 bg-white shadow-menu">
             <div class="flex items-center justify-between border-b border-netral-300 px-5 py-3">
-                <h2 class="text-[14px] font-semibold text-netral-800">Transaksi Terbaru</h2>
-                <a href="{{ route('payments.index') }}" class="text-[12px] font-medium text-utama-700 hover:text-utama-900">Lihat semua</a>
+                <h2 class="text-[14px] font-semibold text-netral-800">Riwayat Aktivitas</h2>
+                <a href="{{ route('activity-logs.index') }}" class="text-[12px] font-medium text-utama-700 hover:text-utama-900">Lihat semua</a>
             </div>
-            @if ($recentPayments->isEmpty())
-                <div class="px-5 py-10 text-center text-[13px] text-netral-400">Belum ada transaksi.</div>
+            @if ($activityLogs->isEmpty())
+                <div class="px-5 py-10 text-center text-[13px] text-netral-400">Belum ada aktivitas.</div>
             @else
                 <div class="overflow-x-auto">
-                    {{-- Kepala tabel: bg utama-700, teks putih — MP9 token --}}
                     <table class="w-full text-[13px]" style="font-variant-numeric:tabular-nums">
                         <thead>
                             <tr class="bg-utama-700 text-left text-[11px] font-semibold uppercase tracking-wide text-white">
-                                <th class="px-4 py-2.5 font-semibold">No. Transaksi</th>
-                                <th class="px-4 py-2.5 font-semibold">Siswa</th>
-                                <th class="px-4 py-2.5 font-semibold text-right">Nominal</th>
-                                <th class="px-4 py-2.5 font-semibold">Metode</th>
-                                <th class="px-4 py-2.5 font-semibold">Status</th>
+                                <th class="px-4 py-2.5 font-semibold">Waktu</th>
+                                <th class="px-4 py-2.5 font-semibold">Pelaku</th>
+                                <th class="px-4 py-2.5 font-semibold">Aktivitas</th>
+                                <th class="px-4 py-2.5 font-semibold">Keterangan</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach ($recentPayments as $i => $payment)
-                                {{-- Baris selang-seling: netral-50 (MP9 token) --}}
-                                <tr class="{{ $i % 2 === 0 ? 'bg-white' : 'bg-netral-50' }} hover:bg-utama-50 transition-colors" style="height:34px">
-                                    <td class="px-4 py-2 text-[12px] text-netral-600">{{ $payment->transaction_number }}</td>
-                                    <td class="px-4 py-2 text-netral-800">{{ $payment->invoice->student->name ?? '-' }}</td>
-                                    <td class="px-4 py-2 text-right font-medium text-netral-800">Rp {{ number_format($payment->amount,0,',','.') }}</td>
-                                    <td class="px-4 py-2 text-netral-600">{{ $payment->methodLabel() }}</td>
-                                    <td class="px-4 py-2"><x-status-badge :status="$payment->status" type="payment" /></td>
+                            @foreach ($activityLogs as $i => $log)
+                                <tr class="{{ $i % 2 === 0 ? 'bg-white' : 'bg-netral-50' }} hover:bg-utama-50 transition-colors">
+                                    <td class="px-4 py-2 text-[12px] text-netral-500 whitespace-nowrap">{{ $log->created_at->format('d/m H:i') }}</td>
+                                    <td class="px-4 py-2 text-netral-700">{{ $log->user?->name ?? '—' }}</td>
+                                    <td class="px-4 py-2 font-mono text-[12px] text-netral-600">{{ $log->activity }}</td>
+                                    <td class="px-4 py-2 text-netral-600 max-w-xs truncate" title="{{ $log->description }}">{{ \Illuminate\Support\Str::limit($log->description, 60) }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

@@ -102,9 +102,9 @@ class Index extends Component
     }
 
     /**
-     * Saat jenis alur berganti, isi otomatis akun debit/kredit yang
-     * disarankan bila masih kosong (murni kenyamanan UI; pengguna
-     * tetap bebas memilih akun aktif mana pun).
+     * Saat jenis alur berganti, isi ulang akun debit/kredit sesuai jenis baru.
+     * PRD v1.5 F09: "Saat jenis dipilih atau diganti, Akun Debit dan Akun Kredit
+     * langsung terisi default dan terganti ulang sesuai jenis baru."
      */
     public function updatedFlow(string $value): void
     {
@@ -122,7 +122,8 @@ class Index extends Component
             return;
         }
 
-        $this->applySuggestedAccounts(
+        // PRD v1.5: selalu isi ulang (tidak hanya jika kosong) saat jenis berubah.
+        $this->forceDefaultAccounts(
             $this->flow === 'penerimaan' ? ['aset'] : ['beban'],
             $this->flow === 'penerimaan' ? ['pendapatan'] : ['aset'],
         );
@@ -164,6 +165,11 @@ class Index extends Component
     public function create(): void
     {
         $this->resetForm();
+        // PRD v1.5 F09: isi default akun sesuai flow saat form baru dibuka.
+        $this->applySuggestedAccounts(
+            ['aset'],      // penerimaan default: debit aset
+            ['pendapatan'], // penerimaan default: kredit pendapatan
+        );
         $this->dispatch('open-modal', name: 'form');
     }
 
@@ -559,7 +565,7 @@ class Index extends Component
 
     /**
      * Isi akun debit/kredit dengan akun aktif pertama yang bertipe
-     * sesuai saran, hanya bila field masih kosong.
+     * sesuai saran, hanya bila field masih kosong (dipakai saat create).
      */
     protected function applySuggestedAccounts(array $debitTypes, array $creditTypes): void
     {
@@ -580,5 +586,26 @@ class Index extends Component
                 ->first();
             $this->credit_account_id = $account?->id;
         }
+    }
+
+    /**
+     * Selalu isi ulang akun debit/kredit sesuai tipe, tanpa memeriksa
+     * apakah sudah terisi. Dipakai saat jenis alur diganti (PRD v1.5 F09).
+     */
+    protected function forceDefaultAccounts(array $debitTypes, array $creditTypes): void
+    {
+        $debit = ChartOfAccount::query()
+            ->where('is_active', true)
+            ->whereIn('type', $debitTypes)
+            ->orderBy('code')
+            ->first();
+        $this->debit_account_id = $debit?->id;
+
+        $credit = ChartOfAccount::query()
+            ->where('is_active', true)
+            ->whereIn('type', $creditTypes)
+            ->orderBy('code')
+            ->first();
+        $this->credit_account_id = $credit?->id;
     }
 }

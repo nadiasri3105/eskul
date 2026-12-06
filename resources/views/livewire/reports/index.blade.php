@@ -29,9 +29,9 @@
     </div>
 
     <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <x-stat-card label="Total Tagihan" value="@rupiah($totalInvoices)" icon="document-text" color="navy" />
-        <x-stat-card label="Total Penerimaan" value="@rupiah($totalPaid)" icon="banknotes" color="green" />
-        <x-stat-card label="Total Sisa" value="@rupiah($totalRemaining)" icon="exclamation" color="red" />
+        <x-stat-card label="Total Tagihan" value="Rp {{ number_format($totalInvoices, 0, ',', '.') }}" icon="document-text" color="navy" />
+        <x-stat-card label="Total Penerimaan" value="Rp {{ number_format($totalPaid, 0, ',', '.') }}" icon="banknotes" color="green" />
+        <x-stat-card label="Total Sisa" value="Rp {{ number_format($totalRemaining, 0, ',', '.') }}" icon="exclamation" color="red" />
         <x-stat-card label="Jumlah Tagihan" value="{{ number_format($count) }}" icon="document" color="slate" />
     </div>
 
