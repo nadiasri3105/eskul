@@ -2,8 +2,8 @@
 
 ## Sistem Informasi Pengelolaan Keuangan SMA Pasundan 4 Bandung
 
-**Versi:** 1.4\
-**Status:** Draft kebutuhan produk (revisi v1.4: pendaftaran akun, penyempurnaan POV Admin, Bendahara, dan Orang Tua)\
+**Versi:** 1.5\
+**Status:** Draft kebutuhan produk (revisi v1.5: perbaikan setelah demo aplikasi)\
 **Studi kasus:** SMA Pasundan 4 Bandung\
 **Jenis aplikasi:** Sistem Informasi Manajemen Keuangan Sekolah\
 **Platform:** Aplikasi web\
@@ -11,6 +11,30 @@
 (dengan Blade), dan Tailwind CSS (sesuai repositori `Eskul`)
 
 ------------------------------------------------------------------------
+
+## Riwayat Revisi v1.5
+
+Revisi v1.5 memuat perbaikan dan penyesuaian hasil demo aplikasi. Butir
+bertanda KEPUTUSAN SEMENTARA perlu dikonfirmasi (lihat 6.3).
+
+| No | Peran | Perubahan | Bagian |
+|----|-------|-----------|--------|
+| 1 | Admin | Fitur hapus pada Tarif dihapus (hanya tambah, ubah, dan status Aktif/Tidak Aktif) | F04 |
+| 2 | Orang Tua | Perbaikan pendaftaran: nama anak harus muncul pada daftar rekomendasi agar pendaftaran dapat dilanjutkan | F01 |
+| 3 | Orang Tua | Menu Tagihan: kolom "Detail" menjadi "Aksi" berisi Lihat dan Bayar; alur bayar rincian, metode, pop-up transfer/QRIS, unggah bukti, simpan, terkirim ke Bendahara | F08 |
+| 4 | Orang Tua | Dashboard: Total Tagihan, Total Terbayar, dan Tunggakan menampilkan angka (Rupiah), bukan kode | F02 |
+| 5 | Orang Tua | Riwayat pembayaran: preview, cetak, dan unduh kwitansi harus dapat diakses (perbaikan error Forbidden) | F08 |
+| 6 | Bendahara | Buat Tagihan massal: generate terpisah untuk siswa aktif Beasiswa dan siswa aktif Reguler | F07 |
+| 7 | Bendahara | Input Transaksi: akun debit dan kredit default sesuai jenis Pemasukan atau Pengeluaran | F09 |
+| 8 | Bendahara | Layout Jurnal Umum mengikuti contoh jurnal yang benar (contoh akan dilampirkan) | F10 |
+| 9 | Bendahara | Laporan: Total Tagihan, Total Penerimaan, dan Total Sisa menampilkan angka | F11 |
+| 10 | Bendahara | Laporan Keuangan di layar berdasarkan transaksi Diposting (sama dengan PDF); ekspor Excel juga berdasarkan transaksi Diposting | F11 |
+| 11 | Bendahara | Dashboard: Transaksi Terbaru diganti Riwayat Aktivitas yang mencakup seluruh aktivitas (termasuk ekspor); tautan ke halaman Riwayat Aktivitas | F02, F14 |
+| 12 | Bendahara | Tutup Buku berada di menu Laporan, dengan waktu dan penanggung jawab; laporan dikirim ke Kepala Sekolah | F12 |
+| 13 | Bendahara | RKAS belum ada dan wajib dibuat (menu Bendahara dan Approval Kepala Sekolah) | F13 |
+| 14 | Bendahara | Menu baru Jurnal Pembalik (dibuat Bendahara, disetujui Kepala Sekolah) | F16 |
+| 15 | Kepala Sekolah | Menu Penerimaan, Tunggakan, dan Statistik dihapus; menu hanya Dashboard, Approval (RKAS dan Jurnal Pembalik), dan Laporan | F17 |
+| 16 | Kepala Sekolah | Laporan hanya dapat dilihat (tanpa ekspor atau tutup buku) dan formatnya sama dengan laporan Bendahara yang direvisi | F11, F17 |
 
 ## Riwayat Revisi v1.4
 
@@ -161,9 +185,7 @@ pengendalian periode akuntansi, serta penyusunan dan persetujuan RKAS.
                                       rekening/QRIS sekolah.
 
   Kepala Sekolah                      Melihat laporan keuangan dan
-                                      laporan tutup buku, menyetujui
-                                      koreksi transaksi, dan menyetujui
-                                      atau menolak RKAS.
+                                      laporan tutup buku, menyetujui jurnal pembalik dan RKAS melalui menu Approval.
   -----------------------------------------------------------------------
 
 Aplikasi menggunakan sistem hak akses berbasis peran (Role-Based Access
@@ -214,13 +236,13 @@ Pasundan 4 Bandung.
 -   Input Transaksi terpadu (pemasukan, pengeluaran, SPP tunai) dengan
     draft dan posting.
 -   Kwitansi digital dan riwayat pembayaran (preview, unduh, cetak).
--   Jurnal umum dan buku besar.
+-   Jurnal umum, buku besar, dan jurnal pembalik.
 -   Laporan keuangan dan laporan tagihan (Excel).
--   Tutup buku dan pengiriman laporan ke Kepala Sekolah.
+-   Tutup buku (di dalam menu Laporan) dan pengiriman laporan ke Kepala Sekolah.
 -   Penyusunan dan persetujuan RKAS.
 -   Pembayaran otomatis via payment gateway (QRIS/Virtual Account
     terintegrasi), hanya jika disetujui sekolah.
--   Pengelolaan hak akses pengguna dan audit trail.
+-   Pengelolaan hak akses pengguna, audit trail, dan Riwayat Aktivitas Bendahara.
 
 ### Out of Scope
 
@@ -251,16 +273,27 @@ melalui pendaftaran mandiri.
 -   Data wajib: nama lengkap, nomor telepon, email, password beserta
     konfirmasi, dan data siswa (nama siswa).
 -   Orang tua dapat menambahkan lebih dari satu siswa (tombol tambah
-    anak). Saat mengetik nama siswa, sistem menampilkan rekomendasi
-    nama dari data siswa; yang dipilih harus ada pada data siswa.
--   Rekomendasi hanya muncul setelah minimal 3 karakter, dibatasi
-    jumlah hasilnya, menampilkan nama dan kelas saja, serta dibatasi
-    frekuensi permintaannya agar data siswa tidak bocor.
+    anak).
+-   Kolom nama siswa menampilkan daftar rekomendasi saat orang tua
+    mengetik. Daftar harus benar-benar muncul agar siswa dapat dipilih
+    dan pendaftaran dapat dilanjutkan (perbaikan hasil demo, saat ini
+    nama anak tidak muncul).
+    -   Pencarian berdasarkan sebagian nama atau NIS, minimal 3
+        karakter, hanya siswa berstatus Aktif.
+    -   Sebelum 3 karakter tampil petunjuk "Ketik minimal 3 huruf";
+        jika tidak ada hasil tampil "Siswa tidak ditemukan".
+    -   Daftar menampilkan nama dan kelas saja, jumlah hasil dibatasi,
+        permintaan dibatasi frekuensinya (agar data siswa tidak
+        bocor), dan tidak terpotong oleh elemen lain pada halaman.
+    -   Siswa yang sudah ditautkan ke wali lain tetap dapat dipilih
+        (ayah dan ibu dapat memiliki akun masing-masing).
+    -   Nama yang diketik tetapi tidak dipilih dari daftar tidak
+        dianggap valid.
 -   KEPUTUSAN SEMENTARA: siswa yang dipilih menjadi permintaan
     penautan berstatus "Menunggu verifikasi" dan dikonfirmasi Admin.
     Sebelum dikonfirmasi, Orang Tua dapat login tetapi belum melihat
-    data siswa. Kata "nomor telepon" dipakai untuk membantu Admin
-    mencocokkan data wali.
+    data siswa. Nomor telepon dipakai untuk membantu Admin mencocokkan
+    data wali.
 
 **Halaman login dan pendaftaran**
 
@@ -280,21 +313,46 @@ pengguna. Jenis huruf (font) pada seluruh dashboard disamakan dengan
 jenis huruf pada sidebar agar tampilan konsisten (family, ukuran, dan
 bobot teks sama; font monospace tidak dipakai pada dashboard).
 
-**Dashboard Orang Tua/Wali** - Total tagihan SPP. - Status pembayaran. -
-Tagihan yang belum dibayar. - Tagihan yang telah lunas. - Riwayat
-pembayaran. - Akses kwitansi digital.
+Semua angka ringkasan harus tampil sebagai nilai sebenarnya dalam
+format Rupiah (misalnya Rp 1.500.000; nol tampil Rp 0). Kode, variabel,
+atau teks placeholder tidak boleh tampil.
 
-**Dashboard Bendahara** - Ringkasan penerimaan dan pengeluaran. - Total
-pembayaran SPP. - Jumlah tagihan belum dibayar. - Ringkasan transaksi. -
-Status tutup buku. - Status RKAS. - Akses laporan keuangan.
+**Dashboard Orang Tua/Wali**
 
-**Dashboard Admin** - Ringkasan jumlah siswa. - Data tarif aktif. -
-Tahun ajaran aktif. - Ringkasan data induk.
+-   Total Tagihan: jumlah nominal seluruh tagihan siswa yang
+    terhubung.
+-   Total Terbayar: jumlah pembayaran yang sudah terverifikasi
+    (pembayaran Menunggu Verifikasi tidak dihitung).
+-   Tunggakan: total sisa tagihan yang belum lunas dan sudah melewati
+    jatuh tempo (KEPUTUSAN SEMENTARA).
+-   Tagihan yang belum dibayar dan yang telah lunas.
+-   Riwayat pembayaran dan akses kwitansi digital.
 
-**Dashboard Kepala Sekolah** - Ringkasan laporan keuangan. - Ringkasan
-penerimaan dan pengeluaran. - Informasi RKAS yang menunggu
-persetujuan. - Laporan tutup buku yang diterima. - Riwayat
-persetujuan.
+**Dashboard Bendahara**
+
+-   Ringkasan penerimaan dan pengeluaran.
+-   Total pembayaran SPP dan jumlah tagihan belum dibayar.
+-   Riwayat Aktivitas: menggantikan bagian "Transaksi Terbaru".
+    Menampilkan aktivitas terbaru (misalnya 10 baris) dari seluruh
+    kegiatan Bendahara, bukan hanya penerimaan SPP, dengan tautan
+    "Lihat semua" ke halaman Riwayat Aktivitas (lihat F14).
+-   Status tutup buku dan status RKAS.
+-   Akses laporan keuangan.
+
+**Dashboard Admin**
+
+-   Ringkasan jumlah siswa.
+-   Data tarif aktif.
+-   Tahun ajaran aktif.
+-   Ringkasan data induk.
+
+**Dashboard Kepala Sekolah**
+
+-   Ringkasan penerimaan dan pengeluaran (angka Rupiah).
+-   Jumlah approval yang menunggu: RKAS dan Jurnal Pembalik, dengan
+    tautan ke menu Approval.
+-   Laporan tutup buku yang diterima.
+-   Riwayat persetujuan terbaru.
 
 ### F03 --- Manajemen Data Siswa, Kelas, dan Wali
 
@@ -365,12 +423,14 @@ Fungsi:
 -   Menambah tarif SPP.
 -   Melihat tarif.
 -   Mengubah tarif.
--   Menentukan tarif berdasarkan tahun ajaran.
--   Menentukan tarif berdasarkan tahun masuk (angkatan) siswa.
--   Mengaktifkan tarif yang berlaku (status Aktif atau Tidak Aktif).
+-   Menentukan tarif berdasarkan tahun ajaran dan tahun masuk.
+-   Mengaktifkan atau menonaktifkan tarif (status Aktif atau Tidak
+    Aktif).
+-   TIDAK ADA fitur hapus tarif (tombol dan aksi backend dihapus);
+    tarif yang tidak dipakai lagi cukup dinonaktifkan.
 
-Tarif yang telah digunakan pada tagihan tidak boleh diubah secara
-langsung sehingga riwayat nominal tagihan tetap konsisten.
+Tarif yang telah digunakan pada tagihan tidak boleh diubah nominalnya
+secara langsung sehingga riwayat nominal tagihan tetap konsisten.
 
 ### F05 --- Manajemen Tahun Ajaran
 
@@ -403,14 +463,19 @@ tarif, dan periode.
 
 Form Buat Tagihan:
 
--   Jenis pembayaran berupa checkbox sehingga lebih dari satu jenis
-    dapat dipilih sekaligus (bukan dropdown). Sistem membuat satu
-    tagihan per siswa per jenis yang dipilih.
+-   Jenis pembayaran berupa checkbox (boleh lebih dari satu). Sistem
+    membuat satu tagihan per siswa per jenis yang dipilih.
 -   Contoh isian periode: "Juli 2026".
--   Checkbox sasaran: "Siswa aktif Beasiswa" dan "Siswa aktif
-    Reguler". Salah satu atau keduanya dapat dipilih; tagihan dibuat
-    untuk siswa aktif pada kategori yang dicentang saja.
+-   Mode Satu Siswa dan mode Massal (generate untuk banyak siswa).
+-   Pada mode Massal terdapat dua checkbox sasaran yang terpisah dan
+    selalu tampil: "Siswa aktif Beasiswa" dan "Siswa aktif Reguler".
+    Salah satu atau keduanya dapat dipilih; tagihan dibuat untuk siswa
+    aktif pada kategori yang dicentang saja. Tidak ada satu pun yang
+    dicentang berarti tombol Generate nonaktif. Sebelum generate,
+    sistem menampilkan jumlah siswa sasaran.
 -   Tarif dipilih berdasarkan tahun ajaran dan tahun masuk (angkatan).
+-   Tagihan yang sudah ada untuk siswa, jenis, dan periode yang sama
+    tidak dibuat ulang (dilewati dan dilaporkan).
 -   Bendahara dapat melihat Data Siswa (hanya lihat) yang menampilkan
     kolom Kategori Siswa (Reguler/Beasiswa) sebagaimana diisi Admin.
 
@@ -424,22 +489,35 @@ Orang Tua/Wali membayar dari menu Tagihan; tidak ada menu Pembayaran
 terpisah. Setiap pembayaran non-tunai diverifikasi Bendahara sebelum
 status tagihan diperbarui.
 
-**Menu Tagihan Orang Tua/Wali (tagihan dan pembayaran disatukan)**
+**Menu Tagihan Orang Tua/Wali**
 
-1.  Daftar tagihan langsung menampilkan rincian: siswa, jenis, periode,
-    nominal, sisa, dan status.
-2.  Orang tua memilih satu atau lebih tagihan yang belum lunas, lalu
-    memilih metode bayar (Transfer atau QRIS). Nominal = total tagihan
-    terpilih.
-3.  Transfer: muncul pop-up berisi nama bank, nomor rekening, dan
-    nominal, serta tombol unggah bukti. Setelah bukti diunggah, orang
-    tua menekan Simpan.
-4.  QRIS: muncul pop-up berisi kode QRIS sekolah dan nominal, serta
-    tombol unggah bukti, lalu Simpan. QRIS ini adalah QRIS sekolah yang
-    diverifikasi manual lewat bukti, BUKAN payment gateway.
-5.  Pembayaran dikirim ke Bendahara dengan status Menunggu Verifikasi.
+Tabel tagihan menampilkan siswa, jenis, periode, nominal, sisa, status,
+dan kolom **Aksi** (sebelumnya bernama "Detail"). Kolom Aksi berisi:
 
-**Verifikasi transfer (Bendahara)**
+-   **Lihat**: menampilkan rincian tagihan.
+-   **Bayar**: memulai pembayaran; tidak tampil untuk tagihan Lunas dan
+    diganti keterangan "Menunggu verifikasi" jika sudah ada
+    pembayaran yang belum diverifikasi.
+
+Alur Bayar:
+
+1.  Orang tua menekan Bayar; rincian tagihan muncul.
+2.  Orang tua memilih metode bayar: Transfer atau QRIS.
+3.  Transfer: langsung muncul pop-up berisi nama bank, nomor rekening,
+    atas nama, dan nominal (dari Pengaturan Pembayaran Admin).
+4.  QRIS: alurnya sama, pop-up berisi gambar QRIS sekolah dan nominal.
+    QRIS ini diverifikasi manual lewat bukti, BUKAN payment gateway.
+5.  Pada pop-up terdapat tombol untuk memilih dan mengunggah bukti
+    pembayaran (tipe dan ukuran divalidasi).
+6.  Orang tua menekan Simpan; pembayaran otomatis terkirim ke
+    Bendahara dengan status Menunggu Verifikasi dan tercatat pada audit
+    trail.
+
+Pembayaran dilakukan per tagihan. Pemilihan beberapa tagihan sekaligus
+tidak lagi menjadi kebutuhan (boleh dipertahankan bila sudah berjalan,
+tanpa pengembangan tambahan).
+
+**Verifikasi transfer/QRIS (Bendahara)**
 
 -   Bukti pembayaran dapat dipratinjau langsung di halaman verifikasi.
     Tidak ada tombol atau fitur unduh bukti.
@@ -448,8 +526,14 @@ status tagihan diperbarui.
 
 **Riwayat pembayaran Orang Tua/Wali**
 
--   Setiap baris dapat dipratinjau (preview), diunduh sebagai PDF, dan
-    dicetak (kwitansi).
+-   Setiap pembayaran dapat dipratinjau (preview), dicetak, dan
+    diunduh sebagai PDF.
+-   Akses harus berfungsi: Orang Tua/Wali dapat membuka preview,
+    cetak, dan unduh kwitansi serta bukti milik pembayaran siswa yang
+    terhubung dengan akunnya, tanpa error "Forbidden" (perbaikan hasil
+    demo). Akses ke pembayaran siswa lain tetap ditolak. Kwitansi hanya
+    terbit untuk pembayaran yang sudah terverifikasi; pembayaran
+    Menunggu Verifikasi atau Ditolak hanya menampilkan statusnya.
 
 **Pembayaran tunai** dicatat Bendahara pada Input Transaksi (F09).
 Payment gateway otomatis (QRIS/Virtual Account terintegrasi) hanya
@@ -458,8 +542,7 @@ dipertimbangkan atas persetujuan sekolah dan belum tersedia.
 ### F09 --- Input Transaksi
 
 Satu form Input Transaksi untuk Bendahara mencatat pemasukan,
-pengeluaran, dan pembayaran SPP tunai. Kesalahan (error) pada fitur ini
-saat ini harus diperbaiki sebagai bagian dari revisi.
+pengeluaran, dan pembayaran SPP tunai.
 
 **Jenis transaksi:** Pemasukan, Pengeluaran, dan Pembayaran SPP Tunai.
 
@@ -475,12 +558,27 @@ saat ini harus diperbaiki sebagai bagian dari revisi.
 4.  Jika dikonfirmasi, status menjadi Diposting dan sistem langsung
     membuat Jurnal Umum (debit sama dengan kredit). Tagihan terkait
     (untuk SPP tunai) ikut diperbarui.
-5.  Transaksi yang sudah diposting hanya dapat dikoreksi melalui
-    mekanisme koreksi.
+5.  Transaksi yang sudah diposting tidak dapat diubah langsung; koreksi
+    dilakukan melalui Jurnal Pembalik (F16).
+
+**Akun default menurut jenis transaksi** (perbaikan hasil demo, saat
+ini default tidak sesuai). Saat jenis dipilih atau diganti, Akun Debit
+dan Akun Kredit langsung terisi default dan terganti ulang sesuai jenis
+baru. Keduanya tetap berupa dropdown yang dapat diganti, dan pilihan
+dropdown disaring sesuai tipe akun:
+
+| Jenis | Akun Debit (default) | Akun Kredit (default) |
+|-------|----------------------|-----------------------|
+| Pemasukan | Kas (tipe Aset; pilihan: akun Kas/Bank) | Akun Pendapatan (pilihan: tipe Pendapatan) |
+| Pengeluaran | Akun Beban (pilihan: tipe Beban) | Kas (tipe Aset; pilihan: akun Kas/Bank) |
+| Pembayaran SPP Tunai | Kas | Pendapatan SPP |
+
+Label tetap "Akun Debit" dan "Akun Kredit" tanpa keterangan
+tambahan. Akun yang Tidak Aktif tidak ditawarkan. Akun default yang
+tepat mengikuti COA sekolah (lihat 6.3).
 
 **Isian Pemasukan/Pengeluaran:** tanggal, keterangan, nominal, Akun
-Debit, Akun Kredit, dan bukti pendukung (opsional). Label akun debit
-hanya "Akun Debit" tanpa keterangan tambahan.
+Debit, Akun Kredit, dan bukti pendukung (opsional).
 
 **Isian Pembayaran SPP Tunai:**
 
@@ -489,17 +587,12 @@ hanya "Akun Debit" tanpa keterangan tambahan.
 3.  Pilih tagihan yang masih memiliki sisa (satu tagihan per transaksi).
 4.  Masukkan nominal pembayaran (tidak boleh melebihi sisa tagihan;
     pembayaran sebagian diperbolehkan).
-5.  Akun terisi otomatis (debit Kas, kredit Pendapatan SPP) namun tetap
-    berupa dropdown yang dapat diganti.
+5.  Akun terisi otomatis namun tetap dropdown yang dapat diganti.
 6.  Simpan sebagai Draft, lalu Posting dengan konfirmasi seperti di
     atas.
 
 Setiap transaksi memiliki nomor bukti unik, tanggal, nominal,
 keterangan, status, dan pengguna pencatat.
-
-Fungsi: - Mencatat dan melihat transaksi. - Mengubah draft. -
-Memposting. - Mengoreksi transaksi terposting. - Melihat detail dan
-riwayat koreksi. - Menghubungkan transaksi dengan pembayaran.
 
 ### F10 --- Jurnal Umum dan Buku Besar
 
@@ -508,14 +601,22 @@ mudah dibaca.
 
 **Jurnal Umum**
 
--   Dikelompokkan per jurnal: tanggal, nomor bukti, dan keterangan
-    sebagai judul; baris akun di bawahnya (kode dan nama akun) dengan
-    akun debit lebih dulu dan akun kredit menjorok.
--   Kolom: Tanggal, No. Bukti, Akun, Keterangan, Debit, Kredit.
--   Nominal format Rupiah, rata kanan; subtotal per jurnal; total
-    debit dan kredit periode beserta penanda seimbang.
--   Header tabel tetap, baris selang-seling, pagination, dan filter
-    periode.
+Layout mengikuti contoh jurnal umum yang benar dari sekolah (contoh
+akan dilampirkan dan menjadi acuan final; sampai tersedia dipakai
+format baku berikut):
+
+-   Kolom: Tanggal, Keterangan (nama akun dan uraian), Ref (kode
+    akun), Debit, Kredit.
+-   Setiap jurnal berupa satu blok: baris pertama berisi tanggal dan
+    akun yang didebit; baris berikutnya akun yang dikredit dengan
+    teks menjorok ke dalam; baris terakhir blok berisi uraian
+    transaksi (huruf miring) dan nomor bukti.
+-   Nominal format Rupiah rata kanan; debit dan kredit pada kolom
+    masing-masing.
+-   Total debit dan total kredit periode di bawah tabel beserta
+    penanda seimbang.
+-   Judul laporan memuat nama sekolah, "Jurnal Umum", dan periode.
+-   Header tabel tetap, pagination, dan filter periode.
 
 **Buku Besar**
 
@@ -531,27 +632,44 @@ mekanisme koreksi yang disetujui.
 ### F11 --- Laporan
 
 Laporan berasal dari transaksi Diposting dan memperhatikan status
-tutup buku.
+tutup buku. Menu Laporan juga memuat fitur Tutup Buku (F12).
 
 -   Filter hanya dua: Tahun Ajaran dan Bulan. Filter kelas, jenis, dan
-    status dihapus dari semua laporan.
--   Laporan menampilkan penerimaan, pengeluaran, dan ringkasan saldo.
--   Laporan Tagihan diekspor ke Excel (.xlsx); opsi CSV dihapus.
+    status tidak ada pada laporan.
+-   Ringkasan Laporan Tagihan menampilkan angka sebenarnya (Rupiah),
+    bukan kode (perbaikan hasil demo): Total Tagihan (jumlah nominal
+    tagihan pada filter), Total Penerimaan (jumlah pembayaran
+    terverifikasi/diposting pada filter), dan Total Sisa (Total Tagihan
+    dikurangi Total Penerimaan).
+-   Laporan Keuangan yang tampil di layar berdasarkan transaksi
+    berstatus Diposting saja, dan datanya sama dengan PDF. Draft
+    tidak dihitung.
+-   Ekspor Excel (.xlsx) memuat data yang sama dengan tampilan laporan
+    (transaksi Diposting); ekspor CSV tidak ada.
 -   Laporan Keuangan dapat diunduh dalam format PDF.
+-   Setiap ekspor atau unduhan tercatat pada Riwayat Aktivitas (F14).
+-   Laporan pada akun Kepala Sekolah hanya dapat dilihat (tanpa
+    ekspor, unduh, atau Tutup Buku) dan memakai format, filter, dan
+    angka yang sama dengan Laporan Bendahara (lihat F17).
 
 ### F12 --- Tutup Buku
 
+Fitur Tutup Buku berada di dalam menu Laporan (bukan menu terpisah).
 Bendahara menutup buku pada akhir periode akuntansi.
 
-1.  Bendahara memeriksa transaksi dalam periode (tidak boleh ada
-    transaksi Draft).
-2.  Sistem memvalidasi kelengkapan dan keseimbangan jurnal.
+1.  Pada menu Laporan, Bendahara memilih Tahun Ajaran dan Bulan, lalu
+    membuka bagian Tutup Buku yang menampilkan ringkasan periode.
+2.  Sistem memvalidasi: tidak ada transaksi Draft pada periode itu dan
+    semua jurnal seimbang. Jika gagal, alasan ditampilkan dan tombol
+    Tutup Buku nonaktif.
 3.  Bendahara menekan Tutup Buku dan mengonfirmasi pada pop-up.
 4.  Sistem mencatat keterangan tutup buku: waktu (tanggal dan jam) dan
-    penanggung jawab (nama pengguna yang menutup).
+    penanggung jawab (nama pengguna yang menutup), dan menampilkannya
+    pada laporan.
 5.  Periode ditandai Tertutup dan perubahan transaksi dibatasi.
-6.  Laporan periode tersebut otomatis dikirim ke Kepala Sekolah untuk
-    dilihat (tampil di dashboard dan daftar laporan Kepala Sekolah).
+6.  Laporan periode otomatis dikirim ke Kepala Sekolah untuk dilihat
+    (tampil di dashboard dan menu Laporan Kepala Sekolah, lengkap
+    dengan waktu dan penanggung jawab).
 
 KEPUTUSAN SEMENTARA: Kepala Sekolah menerima dan melihat laporan,
 tidak lagi menjadi syarat persetujuan tutup buku. Transaksi pada
@@ -560,8 +678,10 @@ periode atau penyesuaian yang disetujui.
 
 ### F13 --- RKAS
 
-RKAS disusun untuk periode satu tahun (mengikuti tahun ajaran) dan
-membutuhkan persetujuan Kepala Sekolah.
+RKAS (Rencana Kegiatan dan Anggaran Sekolah) disusun untuk periode satu
+tahun (mengikuti tahun ajaran) dan membutuhkan persetujuan Kepala
+Sekolah. Fitur ini belum ada dan wajib dibuat: menu RKAS pada
+Bendahara dan persetujuan Kepala Sekolah melalui menu Approval (F16 dan F17).
 
 **Alur**
 
@@ -595,12 +715,19 @@ RKAS manual dan tidak boleh diklaim bahwa AI sudah tersedia.
 Sistem mencatat aktivitas penting pengguna untuk mendukung pengendalian
 internal.
 
-Aktivitas yang dicatat: - Login dan logout. - Pembuatan transaksi. -
+Aktivitas yang dicatat: - Login dan logout. - Ekspor dan unduh laporan (PDF dan Excel). - Pembuatan transaksi. -
 Perubahan data penting (termasuk perubahan kelas dan status siswa). -
 Koreksi transaksi. - Persetujuan dan
 penolakan. - Penutupan buku. - Persetujuan RKAS.
 
 Data audit trail tidak boleh diubah oleh pengguna biasa.
+
+**Riwayat Aktivitas (Bendahara):** halaman yang menampilkan aktivitas
+keuangan secara menyeluruh (tagihan, pembayaran, verifikasi,
+transaksi, posting, koreksi, ekspor atau unduh laporan, tutup buku,
+RKAS), bukan hanya penerimaan SPP. Kolom: waktu, pengguna, aktivitas,
+dan keterangan, dengan pagination. Data bersumber dari audit trail.
+Dashboard Bendahara menampilkan cuplikan terbarunya (F02).
 
 ### F15 --- Identitas Visual (Logo E-Skul)
 
@@ -613,6 +740,79 @@ Ketentuan tampilan: sidebar berwarna merah (`utama-700`), sehingga logo
 berwarna merah harus ditempatkan pada wadah putih atau memakai varian
 putih agar tetap terlihat. Placeholder huruf "E" kuning yang ada saat ini
 dihapus.
+
+
+### F16 --- Jurnal Pembalik
+
+Jurnal Pembalik membatalkan pengaruh jurnal yang sudah diposting
+(karena salah catat) tanpa mengubah atau menghapus jurnal aslinya.
+Menu Jurnal Pembalik ada pada Bendahara; persetujuannya pada menu
+Approval Kepala Sekolah (F17).
+
+Alur:
+
+1.  Bendahara membuka menu Jurnal Pembalik, menekan Buat, lalu memilih
+    jurnal yang sudah diposting (pencarian berdasarkan no. bukti atau
+    tanggal).
+2.  Sistem menampilkan jurnal asal dan jurnal pembalik yang dibuat
+    otomatis (akun yang sama, debit dan kredit dibalik, nominal sama).
+3.  Bendahara mengisi tanggal pembalik (harus pada periode yang belum
+    ditutup) dan alasan (wajib), lalu Simpan sebagai Draft.
+4.  Draft dapat diubah (tanggal dan alasan) atau dibatalkan. Bendahara
+    menekan Ajukan, dan pop-up konfirmasi muncul; status menjadi
+    Diajukan.
+5.  Kepala Sekolah meninjau di menu Approval: jurnal asal, jurnal
+    pembalik, dan alasan, lalu Setujui (dengan konfirmasi) atau Tolak
+    (catatan alasan wajib).
+6.  Jika Disetujui, sistem otomatis memposting jurnal pembalik ke
+    Jurnal Umum dan Buku Besar dengan penanda "Jurnal Pembalik" dan
+    tautan ke jurnal asal. Jurnal asal ditandai "Telah dibalik".
+7.  Jika Ditolak, kembali ke Bendahara dengan catatan; dapat diperbaiki
+    lalu diajukan ulang, atau dibatalkan.
+8.  Setelah dibalik, Bendahara membuat transaksi baru yang benar
+    melalui Input Transaksi bila diperlukan.
+
+Ketentuan:
+
+-   Status: Draft, Diajukan, Disetujui, Ditolak, Dibatalkan.
+-   Satu jurnal hanya dapat dibalik satu kali, dan jurnal pembalik
+    tidak dapat dibalik lagi.
+-   Jurnal pembalik harus seimbang; jurnal asal tidak diubah atau
+    dihapus.
+-   Jika jurnal asal berasal dari pembayaran SPP, status dan sisa
+    tagihan dihitung ulang setelah jurnal pembalik diposting
+    (KEPUTUSAN SEMENTARA).
+-   Daftar memuat: no. jurnal pembalik, tanggal, jurnal asal, alasan,
+    status, diajukan oleh/pada, dan diputuskan oleh/pada.
+-   Seluruh langkah tercatat pada audit trail dan Riwayat Aktivitas.
+-   KEPUTUSAN SEMENTARA: Jurnal Pembalik menggantikan mekanisme
+    Koreksi Transaksi yang sudah ada (lihat 6.3).
+
+### F17 --- Menu Kepala Sekolah dan Approval
+
+Menu Kepala Sekolah hanya tiga: **Dashboard**, **Approval**, dan
+**Laporan**. Menu Penerimaan, Tunggakan, dan Statistik dihapus
+(menu, halaman, dan route; akses lewat URL langsung ditolak).
+
+**Approval**
+
+-   Dua tab: RKAS dan Jurnal Pembalik, masing-masing dengan jumlah
+    yang menunggu.
+-   Kepala Sekolah dapat membuka detail, lalu Setujui (dengan
+    konfirmasi) atau Tolak (catatan alasan wajib).
+-   Riwayat persetujuan: waktu, penanggung jawab, keputusan, dan
+    catatan.
+-   Kepala Sekolah tidak mengedit isi RKAS maupun jurnal pembalik.
+-   Tab RKAS aktif setelah fitur RKAS tersedia (F13).
+
+**Laporan**
+
+-   Hanya dapat dilihat: tidak ada ekspor, unduh, atau Tutup Buku.
+-   Format, filter (Tahun Ajaran dan Bulan), dan angka sama dengan
+    Laporan Bendahara (F11): komponen tampilan yang sama dalam mode
+    baca saja, hanya transaksi Diposting.
+-   Memuat laporan tutup buku yang dikirim Bendahara, lengkap dengan
+    waktu dan penanggung jawab.
 
 ------------------------------------------------------------------------
 
@@ -628,36 +828,39 @@ Tidak memiliki akses.
 | Dashboard | L | L | L | L |
 | Melihat tagihan SPP | L | L | --- | --- |
 | Membayar tagihan (transfer/QRIS + bukti) | M | --- | --- | --- |
-| Mengunduh, preview, dan cetak kwitansi/riwayat | M | L | --- | --- |
+| Preview, cetak, dan unduh kwitansi/riwayat | M | L | --- | --- |
 | Melihat riwayat pembayaran | L | L | --- | --- |
 | Mengelola data siswa (tanpa hapus, termasuk impor) | --- | --- | M | --- |
 | Melihat data siswa dan kategori | --- | L | L | --- |
 | Mengelola data kelas (tanpa hapus) | --- | --- | M | --- |
 | Mengelola data wali (termasuk impor) | --- | --- | M | --- |
 | Kenaikan kelas | --- | --- | M | --- |
-| Mengelola tarif SPP | --- | --- | M | --- |
+| Mengelola tarif SPP (tanpa hapus) | --- | --- | M | --- |
 | Mengelola tahun ajaran | --- | --- | M | --- |
 | Mengelola COA | --- | --- | M | --- |
 | Mengatur rekening dan QRIS sekolah | --- | --- | M | --- |
-| Menerbitkan tagihan SPP | --- | M | --- | --- |
+| Menerbitkan tagihan SPP (satu siswa dan massal) | --- | M | --- | --- |
 | Mencatat transaksi (draft) dan memposting | --- | M | --- | --- |
 | Memverifikasi pembayaran | --- | M | --- | --- |
-| Mengoreksi transaksi | --- | M | --- | --- |
-| Menyetujui koreksi transaksi | --- | --- | --- | S |
 | Melihat jurnal umum dan buku besar | --- | L | --- | --- |
-| Melihat laporan keuangan | --- | L | --- | L |
-| Melakukan tutup buku | --- | M | --- | --- |
+| Membuat dan mengajukan jurnal pembalik | --- | M | --- | --- |
+| Menyetujui atau menolak jurnal pembalik | --- | --- | --- | S |
+| Melihat laporan keuangan | --- | M | --- | L |
+| Ekspor dan unduh laporan | --- | M | --- | --- |
+| Melakukan tutup buku (menu Laporan) | --- | M | --- | --- |
 | Menerima laporan tutup buku | --- | L | --- | L |
+| Melihat Riwayat Aktivitas | --- | L | --- | --- |
 | Menyusun, mengedit, dan mengajukan RKAS | --- | M | --- | --- |
 | Menyetujui atau menolak RKAS | --- | --- | --- | S |
+| Menu Approval | --- | --- | --- | M |
 
 Catatan: - Pembayaran SPP tunai dicatat melalui Input Transaksi. -
-Orang Tua/Wali hanya dapat mengakses data siswa yang terhubung dengan
-akunnya. - Bendahara tidak dapat menyetujui koreksi transaksi yang
-dibuatnya sendiri. - Admin tidak dapat mencatat transaksi keuangan. -
-Kepala Sekolah memiliki akses persetujuan dan pelaporan, bukan
-pencatatan transaksi harian. - Setiap tindakan sensitif harus
-divalidasi kembali oleh backend.
+Koreksi transaksi dilakukan melalui Jurnal Pembalik. - Orang
+Tua/Wali hanya dapat mengakses data siswa yang terhubung dengan
+akunnya. - Admin tidak dapat mencatat transaksi keuangan. - Kepala
+Sekolah hanya memiliki menu Dashboard, Approval, dan Laporan (hanya
+lihat); tidak ada pencatatan transaksi. - Setiap tindakan sensitif
+harus divalidasi kembali oleh backend.
 
 ## 2.3 Workflow Utama
 
@@ -668,9 +871,10 @@ divalidasi kembali oleh backend.
 2.  Bendahara menerbitkan tagihan (satu atau lebih jenis, per kategori
     siswa).
 3.  Orang Tua/Wali mendaftar, lalu login dan membuka menu Tagihan.
-4.  Pembayaran non-tunai: Orang Tua memilih tagihan dan metode
-    (Transfer/QRIS), melihat pop-up rekening atau QRIS, mengunggah
-    bukti, lalu Simpan.
+4.  Pembayaran non-tunai: pada menu Tagihan Orang Tua menekan Aksi
+    Bayar, memilih metode (Transfer/QRIS), melihat pop-up rekening atau
+    QRIS, mengunggah bukti, lalu Simpan; pembayaran terkirim ke
+    Bendahara.
 5.  Bendahara memverifikasi (preview bukti) dan menyetujui atau menolak.
 6.  Pembayaran tunai: Orang Tua membayar ke Bendahara. Bendahara
     membuka Input Transaksi, memilih kelas, siswa, tagihan, dan
@@ -689,16 +893,19 @@ divalidasi kembali oleh backend.
 5.  Sistem memperbarui laporan (filter Tahun Ajaran dan Bulan).
 6.  Bendahara memeriksa laporan; Kepala Sekolah dapat melihatnya.
 
-### C. Workflow Koreksi Transaksi
+### C. Workflow Koreksi Transaksi (Jurnal Pembalik)
 
-1.  Bendahara mengajukan koreksi transaksi.
-2.  Sistem mencatat alasan koreksi dan data transaksi sebelumnya.
-3.  Kepala Sekolah memeriksa pengajuan.
-4.  Jika disetujui, sistem menerapkan koreksi.
-5.  Jika ditolak, transaksi tetap menggunakan data sebelumnya.
-6.  Sistem mencatat hasil persetujuan pada audit trail.
+1.  Bendahara membuat Jurnal Pembalik dari jurnal yang sudah diposting,
+    mengisi tanggal dan alasan, lalu menyimpan Draft.
+2.  Bendahara mengajukan ke Kepala Sekolah.
+3.  Kepala Sekolah memeriksa pada menu Approval.
+4.  Jika disetujui, sistem memposting jurnal pembalik dan menandai
+    jurnal asal "Telah dibalik".
+5.  Jika ditolak (dengan catatan), kembali ke Bendahara untuk diperbaiki
+    atau dibatalkan.
+6.  Sistem mencatat seluruh langkah pada audit trail.
 
-### D. Workflow Tutup Buku
+### D. Workflow Tutup Buku (dari menu Laporan)
 
 1.  Bendahara memeriksa transaksi pada periode berjalan (tidak ada
     Draft).
@@ -776,11 +983,13 @@ riwayat perubahan kelas siswa.
 Dampak revisi v1.4 pada ERD (perlu konfirmasi sebelum diterapkan):
 kolom kategori siswa (`reguler`/`beasiswa`) pada siswa; tabel
 permintaan penautan wali-siswa dari pendaftaran (status menunggu
-verifikasi); siswa dan kelas tidak dihapus (cukup status aktif/tidak aktif);
+verifikasi); siswa, kelas, dan tarif tidak dihapus (cukup status aktif/tidak aktif);
 status transaksi
 `draft`, `posted`, `dibatalkan`; kolom waktu dan penanggung jawab pada
 penutupan buku; kolom diajukan/diputuskan oleh dan pada, serta catatan
-penolakan pada RKAS; pengaturan rekening dan QRIS sekolah.
+penolakan pada RKAS; pengaturan rekening dan QRIS sekolah; jurnal
+pembalik (jurnal asal, status, alasan, diajukan/diputuskan oleh dan
+pada, catatan penolakan).
 
 Struktur tabel dan nama kolom harus mengikuti ERD serta skema database
 yang sudah tersedia. Nama tabel aktual berbahasa Inggris; pemetaannya ada
@@ -842,8 +1051,8 @@ development dan production.
 3.  Orang Tua/Wali hanya dapat melihat data siswa yang terhubung dan
     terverifikasi pada akunnya.
 4.  Data siswa wajib memiliki NIS yang unik (juga saat impor).
-5.  Data siswa dan data kelas tidak dapat dihapus; hanya diubah atau
-    dinonaktifkan.
+5.  Data siswa, data kelas, dan tarif tidak dapat dihapus; hanya
+    diubah atau dinonaktifkan.
 6.  Kategori siswa bernilai Reguler atau Beasiswa (default Reguler).
 7.  Setiap tagihan harus terhubung dengan siswa, tahun ajaran, tarif,
     jenis pembayaran, dan periode. Satu pembuatan tagihan dapat
@@ -862,7 +1071,8 @@ development dan production.
 15. Transaksi tersimpan sebagai Draft; jurnal dan perubahan status
     tagihan baru terjadi saat Diposting, setelah konfirmasi.
 16. Transaksi terposting tidak dapat dihapus atau diubah langsung;
-    koreksi memerlukan alasan, riwayat, dan persetujuan Kepala Sekolah.
+    koreksi dilakukan melalui Jurnal Pembalik yang memerlukan alasan,
+    riwayat, dan persetujuan Kepala Sekolah.
 17. Jurnal harus seimbang (total debit sama dengan total kredit).
 18. Transaksi pada periode tertutup tidak dapat diubah langsung.
 19. Tutup buku hanya setelah validasi, tanpa transaksi Draft, dan
@@ -880,6 +1090,23 @@ development dan production.
 23. Status siswa, kelas, tarif, dan akun COA ditampilkan sebagai Aktif
     atau Tidak Aktif.
 24. Semua persetujuan dan perubahan penting tercatat dalam audit trail.
+25. Angka ringkasan pada dashboard dan laporan harus berupa nilai
+    sebenarnya dalam Rupiah, bukan kode atau placeholder.
+26. Laporan keuangan (layar, PDF, dan Excel) hanya memuat transaksi
+    berstatus Diposting.
+27. Akun debit dan kredit pada Input Transaksi terisi default sesuai
+    jenis transaksi dan dapat diganti dari dropdown yang disaring sesuai
+    tipe akun.
+28. Orang Tua/Wali dapat mengakses preview, cetak, dan unduh kwitansi
+    pembayaran siswanya sendiri, dan tidak dapat mengakses milik siswa
+    lain.
+29. Ekspor atau unduh laporan dan seluruh aktivitas keuangan tercatat
+    pada Riwayat Aktivitas.
+30. Jurnal Pembalik hanya dibuat dari jurnal berstatus Diposting,
+    maksimal satu kali per jurnal, dengan alasan wajib, dan baru
+    diposting setelah disetujui Kepala Sekolah.
+31. Menu Kepala Sekolah hanya Dashboard, Approval, dan Laporan;
+    Laporan Kepala Sekolah hanya dapat dilihat.
 
 ## 3.8 AI Agent Rules
 
@@ -1022,6 +1249,39 @@ Aplikasi dinyatakan memenuhi kebutuhan apabila:
     dicetak.
 18. Pengujian fungsi utama dan authorization berhasil; tindakan penting
     tercatat di audit trail.
+19. Tarif tidak memiliki tombol atau aksi hapus.
+20. Saat mendaftar, nama anak muncul pada daftar rekomendasi, dapat
+    dipilih, dan pendaftaran dapat diselesaikan.
+21. Menu Tagihan Orang Tua memiliki kolom Aksi (Lihat dan Bayar) dan
+    alur Bayar berjalan sampai pembayaran terkirim ke Bendahara.
+22. Dashboard Orang Tua menampilkan angka Total Tagihan, Total
+    Terbayar, dan Tunggakan.
+23. Orang Tua dapat preview, cetak, dan unduh kwitansi dari riwayat
+    tanpa error Forbidden.
+24. Generate tagihan massal memiliki checkbox terpisah untuk siswa aktif
+    Beasiswa dan siswa aktif Reguler.
+25. Input Transaksi mengisi akun debit dan kredit default sesuai jenis
+    Pemasukan atau Pengeluaran.
+26. Jurnal Umum sesuai contoh jurnal sekolah.
+27. Ringkasan Laporan (Total Tagihan, Total Penerimaan, Total Sisa)
+    menampilkan angka.
+28. Laporan keuangan di layar, PDF, dan Excel memuat transaksi
+    Diposting saja dan datanya sama.
+29. Dashboard Bendahara menampilkan Riwayat Aktivitas menyeluruh
+    (termasuk ekspor) dengan tautan ke halamannya.
+30. Tutup Buku tersedia di menu Laporan dengan waktu dan penanggung
+    jawab, dan laporan terkirim ke Kepala Sekolah.
+31. RKAS tersedia pada Bendahara dan Kepala Sekolah sesuai F13.
+32. Menu Jurnal Pembalik tersedia pada Bendahara; alur Draft, Ajukan,
+    persetujuan Kepala Sekolah, dan posting otomatis berjalan sesuai
+    F16.
+33. Menu Kepala Sekolah hanya Dashboard, Approval, dan Laporan; menu
+    Penerimaan, Tunggakan, dan Statistik sudah tidak ada dan route-nya
+    tidak dapat diakses.
+34. Menu Approval memuat tab RKAS dan Jurnal Pembalik beserta riwayat
+    persetujuan.
+35. Laporan Kepala Sekolah hanya dapat dilihat dengan format dan angka
+    sama seperti Laporan Bendahara.
 
 
 ------------------------------------------------------------------------
@@ -1152,6 +1412,29 @@ Urutan implementasi:
     atau perhitungan berbasis aturan lebih dulu? Usulan: 5a manual
     lengkap, 5b draf otomatis berbasis laporan, AI menyusul.
 
+16. KEPUTUSAN SEMENTARA: Tunggakan = sisa tagihan belum lunas yang sudah
+    melewati jatuh tempo. Apakah tunggakan dihitung seperti itu, atau
+    seluruh sisa tagihan belum lunas?
+17. Akun default Input Transaksi: akun Kas, Pendapatan, dan Beban mana
+    pada COA sekolah yang menjadi default (usulan: Kas, Pendapatan
+    Lain-lain untuk Pemasukan, akun Beban pertama untuk Pengeluaran)?
+18. Contoh jurnal umum yang benar akan dilampirkan pengguna; layout F10
+    disesuaikan dengan contoh itu.
+19. Ikon hapus masih ada pada Data Wali, Tahun Ajaran, dan Jenis
+    Pembayaran; apakah juga dihapus seperti siswa, kelas, dan tarif?
+20. Penamaan RKAS: PRD memakai "Rencana Kegiatan dan Anggaran Sekolah"
+    (istilah resmi). Konfirmasi bila sekolah memakai istilah lain.
+
+21. KEPUTUSAN SEMENTARA: Jurnal Pembalik menggantikan mekanisme Koreksi
+    Transaksi yang sudah ada (halaman dan alur persetujuan koreksi
+    dialihkan ke Jurnal Pembalik). Apakah koreksi lama dipertahankan
+    terpisah?
+22. KEPUTUSAN SEMENTARA: Laporan Kepala Sekolah tanpa ekspor atau unduh
+    (hanya lihat). Konfirmasi.
+23. Jika jurnal asal berasal dari pembayaran SPP, apakah tagihan kembali
+    ke status sebelum dibayar setelah dibalik (usulan: ya, dihitung
+    ulang)?
+
 ## 6.4 Kondisi Repositori dan Keputusan Implementasi (hasil audit `Eskul.zip`)
 
 ### Kondisi aktual
@@ -1228,14 +1511,19 @@ Nama tabel baru adalah usulan dan harus disetujui sebelum migrasi dibuat.
 | Fase | Isi | Prasyarat |
 |------|-----|-----------|
 | 0 | Persiapan: backup, cabang Git, steering Kiro, laporan selisih | tidak ada |
-| 1 | Penyelarasan: logo, font dashboard, status siswa, `entry_year` dan tarif, kategori siswa, login tanpa akun demo dan ikon lihat password, pendaftaran Orang Tua | Fase 0 |
-| 2 | Role Admin; data induk dipindah dari Bendahara; hapus tombol hapus siswa/kelas; impor siswa dan wali; kenaikan kelas default XII; pengaturan rekening/QRIS | Fase 1 |
-| 2b | Menu Tagihan Orang Tua terpadu (pop-up transfer/QRIS, unggah bukti), preview bukti Bendahara tanpa unduh, riwayat preview/unduh/cetak | Fase 2 |
-| 3 | COA, transaksi, jurnal, Input Transaksi terpadu (draft, posting, SPP tunai), Buat Tagihan (checkbox jenis dan kategori) | Fase 2 |
-| 4 | Jurnal umum dan buku besar baru, laporan (filter tahun ajaran/bulan, Excel tagihan, PDF), koreksi, tutup buku (waktu, penanggung jawab, kirim ke Kepala Sekolah) | Fase 3 |
-| 5a | RKAS manual: edit, ajukan, setujui/tolak dengan waktu, penanggung jawab, catatan | Fase 4 |
+| 1 | Penyelarasan: logo, font dashboard, status siswa, `entry_year` dan tarif, kategori siswa, login, pendaftaran Orang Tua | Fase 0 |
+| 2 | Role Admin; data induk; tanpa hapus siswa/kelas; impor siswa dan wali; kenaikan kelas; pengaturan rekening/QRIS | Fase 1 |
+| 2b | Tagihan Orang Tua terpadu, preview bukti, riwayat kwitansi | Fase 2 |
+| 3 | COA, transaksi, jurnal, Input Transaksi terpadu, Buat Tagihan | Fase 2 |
+| 4A | Jurnal umum, buku besar, laporan (filter tahun ajaran dan bulan), ekspor | Fase 3 |
+| R1 | Perbaikan demo Admin dan Orang Tua: hapus Tarif; rekomendasi nama saat daftar; Aksi Lihat/Bayar pada Tagihan; angka dashboard Orang Tua; akses riwayat/kwitansi | Fase 4A |
+| R2 | Perbaikan demo Bendahara: generate massal Beasiswa/Reguler; akun default Input Transaksi; angka ringkasan laporan; laporan dan Excel hanya transaksi Diposting; Riwayat Aktivitas di dashboard; layout jurnal (menunggu contoh) | Fase R1 |
+| R3 | Menu Kepala Sekolah disederhanakan (hapus Penerimaan, Tunggakan, Statistik); Laporan Kepala Sekolah hanya lihat dengan format sama | Fase R2 |
+| J | Jurnal Pembalik (Bendahara) dan menu Approval Kepala Sekolah (tab Jurnal Pembalik); gantikan Koreksi Transaksi | Fase R3 |
+| 4B | Tutup Buku di menu Laporan (waktu, penanggung jawab, kirim ke Kepala Sekolah) | Fase R2 |
+| 5a | RKAS manual: edit, ajukan, tab RKAS pada Approval, setujui/tolak dengan waktu, penanggung jawab, catatan | Fase 4B, Fase J |
 | 5b | Draf RKAS otomatis/AI dari laporan tutup buku | Fase 5a, butir 6.3 nomor 15 |
-| 6 | Pengerasan: pengujian, UAT, build produksi, ekspor SQL | Fase 1 sampai 5 |
+| 6 | Pengerasan: pengujian, UAT, build produksi, ekspor SQL | semua fase |
 
 
 ------------------------------------------------------------------------
