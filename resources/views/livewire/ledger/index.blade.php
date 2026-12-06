@@ -72,7 +72,14 @@
                         @forelse ($rows as $row)
                             <tr class="hover:bg-netral-50">
                                 <td class="px-4 py-2.5 text-netral-600">{{ $row->entry_date->format('d/m/Y') }}</td>
-                                <td class="px-4 py-2.5 font-medium text-netral-800">{{ $row->number }}</td>
+                                <td class="px-4 py-2.5 font-medium text-utama-700">
+                                    @if ($row->transaction_id)
+                                        <a href="{{ route('transactions.show', $row->transaction_id) }}"
+                                           class="hover:underline" title="Lihat jurnal sumber">{{ $row->number }}</a>
+                                    @else
+                                        {{ $row->number ?? '—' }}
+                                    @endif
+                                </td>
                                 <td class="max-w-xs truncate px-4 py-2.5 text-netral-600" title="{{ $row->description }}">{{ $row->description }}</td>
                                 <td class="px-4 py-2.5 text-right text-netral-800">{{ (float) $row->debit > 0 ? 'Rp '.number_format((float) $row->debit, 0, ',', '.') : '—' }}</td>
                                 <td class="px-4 py-2.5 text-right text-netral-800">{{ (float) $row->credit > 0 ? 'Rp '.number_format((float) $row->credit, 0, ',', '.') : '—' }}</td>

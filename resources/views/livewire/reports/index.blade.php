@@ -1,41 +1,24 @@
 <div>
+    {{-- Filter: hanya Tahun Ajaran dan Bulan (PRD v1.4 F11) --}}
     <div class="mb-5 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-2">
             <div>
-                <label class="mb-1 block text-xs font-medium text-slate-500">Tahun Ajaran</label>
-                <select wire:model.live="filterAy" class="w-full rounded-lg border-slate-300 py-2 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500">
+                <label class="mb-1 block text-[12px] font-medium text-netral-500">Tahun Ajaran</label>
+                <select wire:model.live="filterAy"
+                        class="w-full rounded-kecil border border-netral-500 py-2 text-[13px] focus:border-2 focus:border-informasi focus:outline-none">
                     <option value="">Semua</option>
                     @foreach ($academicYears as $ay)<option value="{{ $ay->id }}">{{ $ay->name }}</option>@endforeach
                 </select>
             </div>
             <div>
-                <label class="mb-1 block text-xs font-medium text-slate-500">Kelas</label>
-                <select wire:model.live="filterClass" class="w-full rounded-lg border-slate-300 py-2 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500">
-                    <option value="">Semua</option>
-                    @foreach ($classes as $class)<option value="{{ $class->id }}">{{ $class->name }}</option>@endforeach
-                </select>
-            </div>
-            <div>
-                <label class="mb-1 block text-xs font-medium text-slate-500">Jenis</label>
-                <select wire:model.live="filterType" class="w-full rounded-lg border-slate-300 py-2 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500">
-                    <option value="">Semua</option>
-                    @foreach ($paymentTypes as $type)<option value="{{ $type->id }}">{{ $type->name }}</option>@endforeach
-                </select>
-            </div>
-            <div>
-                <label class="mb-1 block text-xs font-medium text-slate-500">Status</label>
-                <select wire:model.live="filterStatus" class="w-full rounded-lg border-slate-300 py-2 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500">
-                    <option value="">Semua</option>
-                    <option value="unpaid">Belum Bayar</option>
-                    <option value="partial">Sebagian</option>
-                    <option value="paid">Lunas</option>
-                    <option value="overdue">Terlambat</option>
-                </select>
+                <label class="mb-1 block text-[12px] font-medium text-netral-500">Bulan</label>
+                <input wire:model.live.debounce.300ms="filterMonth" type="month"
+                       class="w-full rounded-kecil border border-netral-500 px-3 py-2 text-[13px] focus:border-2 focus:border-informasi focus:outline-none">
             </div>
         </div>
-        <a href="{{ route('reports.invoices.export', array_filter(['ay' => $filterAy, 'class' => $filterClass, 'type' => $filterType, 'status' => $filterStatus])) }}"
-           class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
-            <x-icon name="download" class="h-4 w-4" /> Ekspor CSV
+        <a href="{{ route('reports.invoices.export', array_filter(['ay' => $filterAy, 'month' => $filterMonth])) }}"
+           class="inline-flex items-center justify-center gap-2 rounded-kecil border border-utama-700 bg-white px-4 py-2 text-[13px] font-semibold text-utama-700 hover:bg-utama-50 transition-colors">
+            <x-icon name="download" class="h-4 w-4" /> Ekspor Excel
         </a>
     </div>
 
@@ -46,37 +29,37 @@
         <x-stat-card label="Jumlah Tagihan" value="{{ number_format($count) }}" icon="document" color="slate" />
     </div>
 
-    <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div class="overflow-hidden rounded-sedang border border-netral-300 bg-white shadow-menu">
         <div class="overflow-x-auto">
-            <table class="w-full text-sm">
-                <thead class="bg-slate-50 text-left text-xs uppercase text-slate-500">
-                    <tr>
-                        <th class="px-5 py-3 font-medium">No. Tagihan</th>
-                        <th class="px-5 py-3 font-medium">Siswa</th>
-                        <th class="px-5 py-3 font-medium">Jenis / Periode</th>
-                        <th class="px-5 py-3 font-medium">Nominal</th>
-                        <th class="px-5 py-3 font-medium">Terbayar</th>
-                        <th class="px-5 py-3 font-medium">Sisa</th>
-                        <th class="px-5 py-3 font-medium">Status</th>
+            <table class="w-full text-[13px]" style="font-variant-numeric:tabular-nums">
+                <thead>
+                    <tr class="bg-utama-700 text-left text-[11px] font-semibold uppercase tracking-wide text-white">
+                        <th class="px-4 py-2.5">No. Tagihan</th>
+                        <th class="px-4 py-2.5">Siswa</th>
+                        <th class="px-4 py-2.5">Jenis / Periode</th>
+                        <th class="px-4 py-2.5 text-right">Nominal</th>
+                        <th class="px-4 py-2.5 text-right">Terbayar</th>
+                        <th class="px-4 py-2.5 text-right">Sisa</th>
+                        <th class="px-4 py-2.5">Status</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
-                    @forelse ($invoices as $invoice)
-                        <tr class="hover:bg-slate-50">
-                            <td class="px-5 py-3 font-mono text-xs text-slate-600">{{ $invoice->invoice_number }}</td>
-                            <td class="px-5 py-3 text-slate-700">{{ $invoice->student->name }}</td>
-                            <td class="px-5 py-3 text-slate-600">{{ $invoice->paymentType->name }} · {{ $invoice->period }}</td>
-                            <td class="px-5 py-3 text-slate-700">@rupiah($invoice->amount)</td>
-                            <td class="px-5 py-3 text-green-700">@rupiah($invoice->paid_amount)</td>
-                            <td class="px-5 py-3 text-red-700">@rupiah($invoice->remaining_amount)</td>
-                            <td class="px-5 py-3"><x-status-badge :status="$invoice->status" type="invoice" /></td>
+                <tbody>
+                    @forelse ($invoices as $i => $invoice)
+                        <tr class="{{ $i % 2 === 0 ? 'bg-white' : 'bg-netral-50' }} hover:bg-utama-50 transition-colors" style="height:34px">
+                            <td class="px-4 py-2 font-mono text-[12px] text-netral-600">{{ $invoice->invoice_number }}</td>
+                            <td class="px-4 py-2 text-netral-800">{{ $invoice->student->name }}</td>
+                            <td class="px-4 py-2 text-netral-600">{{ $invoice->paymentType->name }} · {{ $invoice->period }}</td>
+                            <td class="px-4 py-2 text-right text-netral-800">@rupiah($invoice->amount)</td>
+                            <td class="px-4 py-2 text-right text-sukses">@rupiah($invoice->paid_amount)</td>
+                            <td class="px-4 py-2 text-right text-bahaya">@rupiah($invoice->remaining_amount)</td>
+                            <td class="px-4 py-2"><x-status-badge :status="$invoice->status" type="invoice" /></td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="px-5 py-10 text-center text-sm text-slate-400">Tidak ada data.</td></tr>
+                        <tr><td colspan="7" class="px-4 py-10 text-center text-[13px] text-netral-400">Tidak ada data.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        <div class="border-t border-slate-100 px-5 py-3">{{ $invoices->links() }}</div>
+        <div class="border-t border-netral-300 px-4 py-3">{{ $invoices->links() }}</div>
     </div>
 </div>

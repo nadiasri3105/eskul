@@ -95,6 +95,7 @@ class Index extends Component
                 $rows->push((object) [
                     'entry_date' => $line->entry->entry_date,
                     'number' => $line->entry->transaction?->transaction_number,
+                    'transaction_id' => $line->entry->transaction_id,
                     'description' => $line->entry->description,
                     'debit' => (string) $line->debit,
                     'credit' => (string) $line->credit,
