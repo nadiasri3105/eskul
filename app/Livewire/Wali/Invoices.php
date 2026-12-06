@@ -53,6 +53,31 @@ class Invoices extends Component
 
     // ---- Buka modal ----
 
+    /**
+     * Buka modal bayar untuk satu tagihan tertentu (tombol Bayar per baris).
+     * PRD v1.5 F08: alur bayar per tagihan.
+     */
+    public function openPayForInvoice(int $invoiceId, string $method): void
+    {
+        $studentIds = $this->scopedStudentIds();
+        $invoice = Invoice::where('id', $invoiceId)
+            ->whereIn('student_id', $studentIds)
+            ->whereIn('status', ['unpaid', 'partial', 'overdue'])
+            ->first();
+
+        if (! $invoice) {
+            $this->dispatch('notify', type: 'error', message: 'Tagihan tidak valid atau sudah lunas.');
+            return;
+        }
+
+        $this->selectedIds = [$invoiceId];
+        $this->payMethod   = $method;
+        $this->proof       = null;
+        $this->notes       = '';
+        $this->showPayModal = true;
+        $this->resetErrorBag();
+    }
+
     public function openPayModal(string $method): void
     {
         if (empty($this->selectedIds)) {

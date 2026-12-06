@@ -42,7 +42,6 @@
                             <td class="px-5 py-3 text-right">
                                 <div class="flex justify-end gap-1">
                                     <button wire:click="edit({{ $rate->id }})" class="rounded-lg p-1.5 text-slate-500 hover:bg-brand-50 hover:text-brand-600" title="Edit"><x-icon name="pencil" class="h-4 w-4" /></button>
-                                    <button wire:click="confirmDelete({{ $rate->id }})" class="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600" title="Hapus"><x-icon name="trash" class="h-4 w-4" /></button>
                                 </div>
                             </td>
                         </tr>
@@ -114,11 +113,4 @@
         </form>
     </x-modal>
 
-    <x-modal name="delete" title="Hapus Tarif" size="sm">
-        <p class="text-sm text-slate-600">Yakin ingin menghapus tarif ini? Menghapus tarif tidak akan mengubah tagihan yang sudah diterbitkan.</p>
-        <div class="mt-5 flex justify-end gap-2">
-            <button type="button" @click="open = false" class="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">Batal</button>
-            <button wire:click="destroy" class="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700">Hapus</button>
-        </div>
-    </x-modal>
 </div>

@@ -5,9 +5,9 @@
     </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <x-stat-card label="Total Tagihan" value="@rupiah($totalInvoices)" icon="document-text" color="navy" />
-        <x-stat-card label="Total Terbayar" value="@rupiah($totalPaid)" icon="banknotes" color="green" />
-        <x-stat-card label="Tunggakan" value="@rupiah($arrears)" icon="exclamation" color="red" />
+        <x-stat-card label="Total Tagihan" value="Rp {{ number_format($totalInvoices, 0, ',', '.') }}" icon="document-text" color="navy" />
+        <x-stat-card label="Total Terbayar" value="Rp {{ number_format($totalPaid, 0, ',', '.') }}" icon="banknotes" color="green" />
+        <x-stat-card label="Tunggakan" value="Rp {{ number_format($arrears, 0, ',', '.') }}" icon="exclamation" color="red" />
         <x-stat-card label="Tagihan Belum Lunas" value="{{ number_format($unpaidCount) }}" icon="clock" color="amber" />
     </div>
 

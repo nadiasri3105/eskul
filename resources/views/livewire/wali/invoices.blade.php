@@ -56,7 +56,7 @@
                         <th class="px-4 py-2.5 text-right">Sisa</th>
                         <th class="px-4 py-2.5">Jatuh Tempo</th>
                         <th class="px-4 py-2.5">Status</th>
-                        <th class="px-4 py-2.5 text-right">Detail</th>
+                        <th class="px-4 py-2.5 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -79,9 +79,23 @@
                             <td class="px-4 py-2 text-netral-600">{{ $invoice->due_date->format('d M Y') }}</td>
                             <td class="px-4 py-2"><x-status-badge :status="$invoice->status" type="invoice" /></td>
                             <td class="px-4 py-2 text-right">
-                                <a href="{{ route('wali.invoices.show', $invoice) }}"
-                                   class="rounded-kecil p-1.5 text-netral-500 hover:bg-utama-50 hover:text-utama-700 transition-colors inline-flex"
-                                   title="Detail"><x-icon name="eye" class="h-4 w-4" /></a>
+                                <div class="flex justify-end items-center gap-1">
+                                    <a href="{{ route('wali.invoices.show', $invoice) }}"
+                                       class="rounded-kecil p-1.5 text-netral-500 hover:bg-utama-50 hover:text-utama-700 transition-colors inline-flex"
+                                       title="Lihat"><x-icon name="eye" class="h-4 w-4" /></a>
+                                    @if ($canPay)
+                                        <button wire:click="openPayForInvoice({{ $invoice->id }}, 'transfer')"
+                                                class="rounded-kecil px-2 py-1 text-[11px] font-semibold bg-utama-700 text-white hover:bg-utama-900 transition-colors"
+                                                title="Bayar Transfer">Transfer</button>
+                                        <button wire:click="openPayForInvoice({{ $invoice->id }}, 'qris')"
+                                                class="rounded-kecil px-2 py-1 text-[11px] font-semibold border border-utama-700 text-utama-700 hover:bg-utama-50 transition-colors"
+                                                title="Bayar QRIS">QRIS</button>
+                                    @elseif ($invoice->isPaid())
+                                        <span class="text-[11px] text-sukses font-medium">Lunas</span>
+                                    @else
+                                        <span class="text-[11px] text-peringatan font-medium">Menunggu verif.</span>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty

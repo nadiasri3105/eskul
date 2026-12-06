@@ -28,8 +28,6 @@ class Index extends Component
     public ?string $effective_date = null;
     public ?string $end_date = null;
     public bool $is_active = true;
-    public ?int $deleteId = null;
-
     protected function rules(): array
     {
         return [
@@ -101,23 +99,6 @@ class Index extends Component
         $this->dispatch('close-modal');
         $this->dispatch('notify', type: 'success', message: 'Tarif berhasil disimpan.');
         $this->resetForm();
-    }
-
-    public function confirmDelete(int $id): void
-    {
-        $this->deleteId = $id;
-        $this->dispatch('open-modal', name: 'delete');
-    }
-
-    public function destroy(): void
-    {
-        $rate = PaymentRate::findOrFail($this->deleteId);
-        $label = $rate->paymentType->name.' ('.number_format($rate->amount, 0, ',', '.').')';
-        $rate->delete();
-        AuditLogger::log('delete_payment_rate', null, "Menghapus tarif {$label}");
-        $this->dispatch('close-modal');
-        $this->dispatch('notify', type: 'success', message: 'Tarif dihapus.');
-        $this->deleteId = null;
     }
 
     public function render()

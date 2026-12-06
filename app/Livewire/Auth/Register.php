@@ -144,6 +144,16 @@ class Register extends Component
         $this->autocomplete[$index]              = ['suggestions' => [], 'open' => false];
     }
 
+    /** Lifecycle hook: dipanggil otomatis saat students.*.search berubah via wire:model.live. */
+    public function updatedStudents(mixed $value, string $key): void
+    {
+        // $key berformat "0.search", "1.search", dll.
+        if (str_ends_with($key, '.search')) {
+            $index = (int) explode('.', $key)[0];
+            $this->searchStudents($index);
+        }
+    }
+
     /** Batalkan pilihan siswa pada satu baris. */
     public function clearStudent(int $index): void
     {

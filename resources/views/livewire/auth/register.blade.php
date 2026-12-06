@@ -145,7 +145,6 @@
                         {{-- Autocomplete pencarian --}}
                         <div class="relative" x-data>
                             <input wire:model.live.debounce.400ms="students.{{ $index }}.search"
-                                   wire:updated="searchStudents({{ $index }})"
                                    type="search"
                                    placeholder="Ketik min. 3 huruf nama anak..."
                                    class="block w-full rounded-kecil border border-netral-500 bg-white px-3 py-2 text-[13px] focus:border-2 focus:border-informasi focus:outline-none">

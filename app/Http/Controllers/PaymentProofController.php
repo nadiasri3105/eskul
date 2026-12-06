@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Storage;
  * Fase 2b (PRD v1.4 F08) — akses bukti pembayaran.
  *
  * Bendahara: pratinjau inline (stream, tanpa tombol unduh).
- * Wali yang mengunggah bukti itu: boleh mengunduh (untuk arsip pribadi).
+ * Wali: boleh mengakses bukti jika siswa dari tagihan terhubung dengan guardian mereka.
+ * PRD v1.5 F08: akses berdasarkan kepemilikan siswa, bukan submitted_by.
  */
 class PaymentProofController extends Controller
 {
@@ -19,7 +20,7 @@ class PaymentProofController extends Controller
         $user = $request->user();
 
         $allowed = $user->isBendahara()
-            || ($user->isWali() && $payment->submitted_by === $user->id);
+            || ($user->isWali() && $this->waliOwnsPayment($user, $payment));
 
         abort_unless($allowed, 403, 'Anda tidak berhak mengakses berkas ini.');
         abort_unless($payment->proof_path, 404, 'Bukti pembayaran tidak tersedia.');
@@ -37,5 +38,18 @@ class PaymentProofController extends Controller
             'Content-Disposition' => 'inline; filename="bukti-'.$payment->transaction_number.'"',
             'Cache-Control'       => 'private, no-store',
         ]);
+    }
+
+    private function waliOwnsPayment(\App\Models\User $user, Payment $payment): bool
+    {
+        $guardian = $user->guardian;
+        if (! $guardian) {
+            return false;
+        }
+        $studentId = $payment->invoice?->student_id ?? $payment->load('invoice')->invoice?->student_id;
+        if (! $studentId) {
+            return false;
+        }
+        return $guardian->students()->where('students.id', $studentId)->exists();
     }
 }
