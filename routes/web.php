@@ -118,11 +118,15 @@ Route::middleware(['auth', 'role:bendahara'])->group(function () {
     Route::get('/reports/statistics', \App\Livewire\Reports\Statistics::class)->name('reports.statistics');
     Route::get('/activity-logs',      \App\Livewire\ActivityLogs\Index::class)->name('activity-logs.index');
 
-    // CSV exports
+    // Ekspor laporan tagihan — Excel (.xlsx); CSV dihapus (PRD v1.4 F11).
     Route::get('/reports/invoices/export', [\App\Http\Controllers\ReportExportController::class, 'invoices'])->name('reports.invoices.export');
-    Route::get('/reports/income/export',   [\App\Http\Controllers\ReportExportController::class, 'income'])->name('reports.income.export');
-    Route::get('/reports/arrears/export',  [\App\Http\Controllers\ReportExportController::class, 'arrears'])->name('reports.arrears.export');
 });
+
+// Laporan keuangan — PDF (hanya transaksi Diposting, PRD v1.4 F10/F11).
+// Bendahara dan Kepala Sekolah; otorisasi di controller.
+Route::middleware('auth')
+    ->get('/reports/financial/pdf', \App\Http\Controllers\FinancialReportPdfController::class)
+    ->name('reports.financial.pdf');
 
 /*
 |--------------------------------------------------------------------------

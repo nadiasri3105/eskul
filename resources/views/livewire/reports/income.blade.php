@@ -28,10 +28,7 @@
                 </select>
             </div>
         </div>
-        <a href="{{ route('reports.income.export', array_filter(['ay' => $filterAy, 'class' => $filterClass, 'month' => $filterMonth, 'method' => $filterMethod])) }}"
-           class="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
-            <x-icon name="download" class="h-4 w-4" /> Ekspor CSV
-        </a>
+
     </div>
 
     <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">

@@ -16,10 +16,16 @@
                        class="w-full rounded-kecil border border-netral-500 px-3 py-2 text-[13px] focus:border-2 focus:border-informasi focus:outline-none">
             </div>
         </div>
-        <a href="{{ route('reports.invoices.export', array_filter(['ay' => $filterAy, 'month' => $filterMonth])) }}"
-           class="inline-flex items-center justify-center gap-2 rounded-kecil border border-utama-700 bg-white px-4 py-2 text-[13px] font-semibold text-utama-700 hover:bg-utama-50 transition-colors">
-            <x-icon name="download" class="h-4 w-4" /> Ekspor Excel
-        </a>
+        <div class="flex gap-2">
+            <a href="{{ route('reports.financial.pdf', array_filter(['ay' => $filterAy, 'month' => $filterMonth])) }}"
+               class="inline-flex items-center justify-center gap-2 rounded-kecil border border-netral-500 bg-white px-4 py-2 text-[13px] font-semibold text-netral-700 hover:bg-netral-50 transition-colors">
+                <x-icon name="document-arrow-down" class="h-4 w-4" /> Unduh PDF
+            </a>
+            <a href="{{ route('reports.invoices.export', array_filter(['ay' => $filterAy, 'month' => $filterMonth])) }}"
+               class="inline-flex items-center justify-center gap-2 rounded-kecil border border-utama-700 bg-white px-4 py-2 text-[13px] font-semibold text-utama-700 hover:bg-utama-50 transition-colors">
+                <x-icon name="download" class="h-4 w-4" /> Ekspor Excel
+            </a>
+        </div>
     </div>
 
     <div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">

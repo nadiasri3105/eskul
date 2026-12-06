@@ -59,18 +59,20 @@ class Index extends Component
                 ->whereHas('entry.transaction', fn ($q) => $q->where('status', 'posted'));
 
             // Saldo awal: semua baris jurnal posted sebelum tanggal awal.
-            $openingQuery = (clone $baseQuery);
+            // Jika dateFrom kosong, tidak ada periode pembatas → saldo awal = 0.
+            $openingBalance = '0.00';
             if ($this->dateFrom !== '') {
-                $openingQuery->whereHas('entry', fn ($q) => $q->where('entry_date', '<', $this->dateFrom));
-            }
+                $openingQuery = (clone $baseQuery)
+                    ->whereHas('entry', fn ($q) => $q->where('entry_date', '<', $this->dateFrom));
 
-            $openingDebit = '0.00';
-            $openingCredit = '0.00';
-            foreach ($openingQuery->get() as $line) {
-                $openingDebit = bcadd($openingDebit, (string) $line->debit, 2);
-                $openingCredit = bcadd($openingCredit, (string) $line->credit, 2);
+                $openingDebit = '0.00';
+                $openingCredit = '0.00';
+                foreach ($openingQuery->get() as $line) {
+                    $openingDebit = bcadd($openingDebit, (string) $line->debit, 2);
+                    $openingCredit = bcadd($openingCredit, (string) $line->credit, 2);
+                }
+                $openingBalance = $this->signedBalance($account, $openingDebit, $openingCredit);
             }
-            $openingBalance = $this->signedBalance($account, $openingDebit, $openingCredit);
 
             // Baris mutasi dalam periode, urut tanggal.
             $periodQuery = (clone $baseQuery)
