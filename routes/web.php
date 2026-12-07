@@ -125,6 +125,9 @@ Route::middleware(['auth', 'role:bendahara'])->group(function () {
 
     // Jurnal Pembalik (PRD v1.5 F16)
     Route::get('/reversals', \App\Livewire\Reversals\Index::class)->name('reversals.index');
+
+    // Tutup Buku (PRD v1.5 F12)
+    Route::get('/reports/close-period', \App\Livewire\Reports\ClosePeriod::class)->name('reports.close-period');
 });
 
 // Laporan keuangan — PDF (hanya transaksi Diposting, PRD v1.4 F10/F11).
@@ -159,6 +162,6 @@ Route::middleware(['auth', 'role:kepala_sekolah'])->group(function () {
     // Approval: Jurnal Pembalik + RKAS placeholder (PRD v1.5 F17)
     Route::get('/kepala/approval', \App\Livewire\Kepala\Approval::class)->name('kepala.approval.index');
 
-    // Laporan: read-only (PRD v1.5 F17 — tanpa ekspor)
-    Route::get('/kepala/reports', \App\Livewire\Reports\Index::class)->name('kepala.reports.index');
+    // Laporan: daftar tutup buku (PRD v1.5 F17 — tanpa ekspor)
+    Route::get('/kepala/reports', \App\Livewire\Kepala\Reports::class)->name('kepala.reports.index');
 });

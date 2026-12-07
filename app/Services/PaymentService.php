@@ -35,6 +35,14 @@ class PaymentService
      */
     public function recordCashPayment(Invoice $invoice, float $amount, User $bendahara, ?string $notes = null): Payment
     {
+        // Guard: periode tertutup (PRD v1.5 F12)
+        $today = now()->toDateString();
+        if (app(\App\Services\PeriodClosingService::class)->isDateInClosedPeriod($today)) {
+            throw new \RuntimeException(
+                'Periode '.\App\Models\PeriodClosing::monthFrom($today).' sudah ditutup. Pembayaran SPP tunai tidak dapat dicatat pada periode tertutup.'
+            );
+        }
+
         return DB::transaction(function () use ($invoice, $amount, $bendahara, $notes) {
             // Lock the invoice row to serialize concurrent payments.
             $invoice = Invoice::lockForUpdate()->findOrFail($invoice->id);
@@ -317,6 +325,14 @@ class PaymentService
      */
     public function verifyTransfer(Payment $payment, User $bendahara): Payment
     {
+        // Guard: periode tertutup (PRD v1.5 F12)
+        $today = now()->toDateString();
+        if (app(\App\Services\PeriodClosingService::class)->isDateInClosedPeriod($today)) {
+            throw new \RuntimeException(
+                'Periode '.\App\Models\PeriodClosing::monthFrom($today).' sudah ditutup. Verifikasi transfer tidak dapat dilakukan pada periode tertutup.'
+            );
+        }
+
         return DB::transaction(function () use ($payment, $bendahara) {
             $payment = Payment::lockForUpdate()->findOrFail($payment->id);
 

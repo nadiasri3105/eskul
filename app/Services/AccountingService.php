@@ -6,6 +6,7 @@ use App\Enums\TransactionStatus;
 use App\Models\ChartOfAccount;
 use App\Models\JournalEntry;
 use App\Models\JournalEntryLine;
+use App\Models\PeriodClosing;
 use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -123,6 +124,13 @@ class AccountingService
     {
         $validated = $this->validate($data);
 
+        // Guard: periode tertutup (PRD v1.5 F12)
+        if (app(\App\Services\PeriodClosingService::class)->isDateInClosedPeriod($validated['transaction_date'])) {
+            throw ValidationException::withMessages([
+                'transaction_date' => 'Periode '.substr($validated['transaction_date'], 0, 7).' sudah ditutup. Transaksi tidak dapat dibuat pada periode tertutup.',
+            ]);
+        }
+
         return DB::transaction(function () use ($validated, $user) {
             $transaction = $this->persistWithUniqueNumber(function () use ($validated, $user) {
                 $transaction = new Transaction;
@@ -169,6 +177,19 @@ class AccountingService
         }
 
         $validated = $this->validate($data);
+
+        // Guard: periode tertutup (PRD v1.5 F12)
+        $closingService = app(\App\Services\PeriodClosingService::class);
+        if ($closingService->isDateInClosedPeriod($transaction->transaction_date)) {
+            throw ValidationException::withMessages([
+                'transaction_date' => 'Periode transaksi sudah ditutup. Transaksi tidak dapat diubah.',
+            ]);
+        }
+        if ($closingService->isDateInClosedPeriod($validated['transaction_date'])) {
+            throw ValidationException::withMessages([
+                'transaction_date' => 'Periode '.substr($validated['transaction_date'], 0, 7).' sudah ditutup. Tidak dapat memindahkan transaksi ke periode tertutup.',
+            ]);
+        }
 
         return DB::transaction(function () use ($transaction, $validated, $user) {
             // Ambil ulang dengan kunci supaya transaksi yang baru saja
@@ -240,6 +261,13 @@ class AccountingService
             if ($t->status !== TransactionStatus::Draft) {
                 throw new RuntimeException(
                     'Transaksi '.$t->transaction_number.' sudah diposting dan tidak dapat diposting lagi.'
+                );
+            }
+
+            // Guard: periode tertutup (PRD v1.5 F12)
+            if (app(\App\Services\PeriodClosingService::class)->isDateInClosedPeriod($t->transaction_date)) {
+                throw new RuntimeException(
+                    'Periode '.PeriodClosing::monthFrom($t->transaction_date).' sudah ditutup. Transaksi '.$t->transaction_number.' tidak dapat diposting.'
                 );
             }
 
@@ -396,6 +424,13 @@ class AccountingService
             if ($t->status !== TransactionStatus::Draft) {
                 throw new RuntimeException(
                     'Transaksi '.$t->transaction_number.' sudah diposting dan tidak dapat dihapus. Gunakan mekanisme koreksi transaksi.'
+                );
+            }
+
+            // Guard: periode tertutup (PRD v1.5 F12)
+            if (app(\App\Services\PeriodClosingService::class)->isDateInClosedPeriod($t->transaction_date)) {
+                throw new RuntimeException(
+                    'Periode '.PeriodClosing::monthFrom($t->transaction_date).' sudah ditutup. Transaksi '.$t->transaction_number.' tidak dapat dibatalkan.'
                 );
             }
 

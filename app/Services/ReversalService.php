@@ -157,13 +157,22 @@ class ReversalService
         $sourceEntry = $request->sourceEntry;
 
         DB::transaction(function () use ($request, $user, $sourceEntry) {
-            // 1. Buat transaksi baru bertipe 'reversal' (diposting langsung)
+            // 1. Tentukan tanggal jurnal pembalik
+            // Jika tanggal yang diajukan jatuh ke periode tertutup, pakai
+            // tanggal hari ini (tanggal persetujuan) — PRD v1.5 F12 asumsi.
+            $reversalDate = $request->reversal_date;
+            $closingService = app(\App\Services\PeriodClosingService::class);
+            if ($closingService->isDateInClosedPeriod($reversalDate)) {
+                $reversalDate = now()->toDate();
+            }
+
+            // 2. Buat transaksi baru bertipe 'reversal' (diposting langsung)
             $sourceTx = $sourceEntry->transaction;
 
             $reversalTx = Transaction::create([
                 'transaction_number' => $this->generateReversalNumber(),
                 'transaction_type'   => 'reversal',
-                'transaction_date'   => $request->reversal_date,
+                'transaction_date'   => $reversalDate,
                 'description'        => 'Jurnal Pembalik: '.$sourceEntry->description.' (alasan: '.$request->reason.')',
                 'amount'             => $sourceTx->amount,
                 'status'             => 'posted',
@@ -175,10 +184,10 @@ class ReversalService
                 'posted_at'          => now(),
             ]);
 
-            // 2. Buat JournalEntry pembalik dengan baris yang dibalik
+            // 3. Buat JournalEntry pembalik dengan baris yang dibalik
             $reversalJournal = JournalEntry::create([
                 'transaction_id' => $reversalTx->id,
-                'entry_date'     => $request->reversal_date,
+                'entry_date'     => $reversalDate,
                 'description'    => $reversalTx->description,
             ]);
 

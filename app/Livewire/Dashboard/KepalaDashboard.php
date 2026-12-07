@@ -5,6 +5,7 @@ namespace App\Livewire\Dashboard;
 use App\Models\AcademicYear;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\PeriodClosing;
 use App\Models\ReversalRequest;
 use App\Models\Student;
 use Livewire\Attributes\Layout;
@@ -28,6 +29,7 @@ class KepalaDashboard extends Component
         $transactionCount = Payment::verified()->count();
 
         $pendingApprovals = ReversalRequest::pending()->count();
+        $closedPeriods    = PeriodClosing::count();
 
         // Monthly verified income for the current academic year (for trend chart)
         $driver = \Illuminate\Support\Facades\DB::getDriverName();

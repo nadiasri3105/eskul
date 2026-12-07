@@ -25,6 +25,7 @@ $navByRole = [
         ['route' => 'reversals.index',      'label' => 'Jurnal Pembalik',    'icon' => 'arrow-path',    'match' => 'reversals.*'],
         ['route' => 'ledger.index',         'label' => 'Buku Besar',         'icon' => 'book-open',    'match' => 'ledger.*'],
         ['route' => 'reports.index',        'label' => 'Laporan',            'icon' => 'chart-bar',    'match' => 'reports.*'],
+        ['route' => 'reports.close-period', 'label' => 'Tutup Buku',          'icon' => 'lock-closed',  'match' => 'reports.close-period*'],
         ['route' => 'activity-logs.index',  'label' => 'Riwayat Aktivitas',  'icon' => 'clock',        'match' => 'activity-logs.*'],
     ],
     'wali' => [
