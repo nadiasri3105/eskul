@@ -68,9 +68,10 @@ class PhaseR2bTest extends TestCase
         $this->actingAs($s['bendahara']);
         $component = Livewire::test(InvoicesCreate::class)->set('bulk', true);
 
-        // countReguler = 2 (andi + reguler 2), countBeasiswa = 1
-        $this->assertEquals(2, $component->get('countReguler'));
-        $this->assertEquals(1, $component->get('countBeasiswa'));
+        // countReguler = 3 (student + otherStudent dari setUpSchool + reguler 2 tambahan)
+        // countBeasiswa = 1
+        $component->assertViewHas('countReguler', 3);
+        $component->assertViewHas('countBeasiswa', 1);
     }
 
     public function test_generate_reguler_only_does_not_create_for_beasiswa(): void
