@@ -109,6 +109,8 @@ Route::middleware(['auth', 'role:bendahara'])->group(function () {
     Route::get('/transactions', \App\Livewire\Transactions\Index::class)->name('transactions.index');
     Route::get('/transactions/{transaction}', \App\Livewire\Transactions\Show::class)->name('transactions.show');
     Route::get('/journals',     \App\Livewire\Journals\Index::class)->name('journals.index');
+    Route::get('/journals/pdf', \App\Http\Controllers\JournalExportController::class.'@pdf')->name('journals.export.pdf');
+    Route::get('/journals/excel', \App\Http\Controllers\JournalExportController::class.'@excel')->name('journals.export.excel');
     Route::get('/ledger',       \App\Livewire\Ledger\Index::class)->name('ledger.index');
 
     // Reporting & audit

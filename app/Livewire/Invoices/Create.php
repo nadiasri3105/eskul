@@ -131,7 +131,26 @@ class Create extends Component
         $academicYears = AcademicYear::orderByDesc('name')->get();
         $entryYears   = range($this->defaultEntryYear() + 1, $this->defaultEntryYear() - 8);
 
-        return view('livewire.invoices.create', compact('students', 'paymentTypes', 'academicYears', 'entryYears'));
+        // Jumlah siswa aktif per kategori untuk ringkasan di mode massal (PRD v1.5 F07)
+        $countReguler  = $this->bulk
+            ? Student::query()
+                ->where('status', 'aktif')
+                ->where('category', 'reguler')
+                ->when($this->entry_year, fn ($q) => $q->where('entry_year', $this->entry_year))
+                ->count()
+            : 0;
+        $countBeasiswa = $this->bulk
+            ? Student::query()
+                ->where('status', 'aktif')
+                ->where('category', 'beasiswa')
+                ->when($this->entry_year, fn ($q) => $q->where('entry_year', $this->entry_year))
+                ->count()
+            : 0;
+
+        return view('livewire.invoices.create', compact(
+            'students', 'paymentTypes', 'academicYears', 'entryYears',
+            'countReguler', 'countBeasiswa'
+        ));
     }
 
     protected function defaultEntryYear(): int

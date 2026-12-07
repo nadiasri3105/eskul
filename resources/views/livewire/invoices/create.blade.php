@@ -7,13 +7,21 @@
     </div>
 
     <div class="max-w-3xl rounded-sedang border border-netral-300 bg-white p-6 shadow-menu">
+        {{-- Toggle Mode: Satu Siswa vs Massal (PRD v1.5 F07) --}}
         <div class="mb-5 flex items-center justify-between">
             <h2 class="text-[18px] font-semibold text-netral-900">Buat Tagihan</h2>
-            <label class="flex items-center gap-2 text-[13px] font-medium text-netral-700">
-                <input type="checkbox" wire:model.live="bulk"
-                       class="rounded-kecil border-netral-500 text-utama-700 focus:ring-informasi">
-                Generate untuk semua siswa aktif
-            </label>
+            <div class="flex rounded-sedang border border-netral-300 overflow-hidden text-[13px] font-medium">
+                <button type="button"
+                        wire:click="$set('bulk', false)"
+                        class="px-4 py-1.5 transition-colors {{ ! $bulk ? 'bg-utama-700 text-white' : 'bg-white text-netral-600 hover:bg-netral-50' }}">
+                    Satu Siswa
+                </button>
+                <button type="button"
+                        wire:click="$set('bulk', true)"
+                        class="px-4 py-1.5 transition-colors {{ $bulk ? 'bg-utama-700 text-white' : 'bg-white text-netral-600 hover:bg-netral-50' }}">
+                    Massal
+                </button>
+            </div>
         </div>
 
         <form wire:submit="save" class="space-y-4">
@@ -31,32 +39,75 @@
                     @error('student_id')<p class="mt-1 flex items-center gap-1 text-[12px] text-bahaya"><x-icon name="exclamation" class="h-3.5 w-3.5" />{{ $message }}</p>@enderror
                 </div>
             @else
-                <div class="space-y-2">
-                    <p class="text-[13px] font-medium text-netral-800">Sasaran Kategori Siswa <span class="text-bahaya">*</span></p>
-                    <label class="flex items-center gap-2 text-[13px] text-netral-700">
-                        <input type="checkbox" wire:model="targetReguler"
-                               class="rounded-kecil border-netral-500 text-utama-700 focus:ring-informasi">
-                        Siswa aktif Reguler
-                    </label>
-                    <label class="flex items-center gap-2 text-[13px] text-netral-700">
-                        <input type="checkbox" wire:model="targetBeasiswa"
-                               class="rounded-kecil border-netral-500 text-utama-700 focus:ring-informasi">
-                        Siswa aktif Beasiswa
-                    </label>
-                    @if (! $targetReguler && ! $targetBeasiswa)
-                        <p class="text-[12px] text-bahaya">Pilih minimal satu kategori.</p>
-                    @endif
-                </div>
-
+                {{-- Angkatan (opsional) --}}
                 <div>
                     <label class="mb-1 block text-[13px] font-medium text-netral-800">Tahun Masuk / Angkatan <span class="text-netral-400 font-normal">(kosongkan = semua angkatan)</span></label>
-                    <select wire:model="entry_year"
+                    <select wire:model.live="entry_year"
                             class="block w-full rounded-kecil border border-netral-500 py-2 text-[13px] focus:border-2 focus:border-informasi focus:outline-none">
                         <option value="">Semua Angkatan</option>
                         @foreach ($entryYears as $year)
                             <option value="{{ $year }}">Angkatan {{ $year }}</option>
                         @endforeach
                     </select>
+                </div>
+
+                {{-- Dua kartu kategori siswa — jelas terpisah (PRD v1.5 F07) --}}
+                <div>
+                    <p class="mb-2 text-[13px] font-medium text-netral-800">
+                        Sasaran Generate <span class="text-bahaya">*</span>
+                        <span class="ml-2 text-[12px] font-normal text-netral-500">Pilih minimal satu kategori</span>
+                    </p>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {{-- Kartu Reguler --}}
+                        <label class="relative flex cursor-pointer flex-col gap-1 rounded-sedang border-2 p-4 transition-colors
+                               {{ $targetReguler ? 'border-utama-700 bg-utama-50' : 'border-netral-300 bg-white hover:bg-netral-50' }}">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <input type="checkbox" wire:model.live="targetReguler"
+                                           class="rounded-kecil border-netral-500 text-utama-700 focus:ring-informasi">
+                                    <span class="text-[14px] font-semibold {{ $targetReguler ? 'text-utama-800' : 'text-netral-700' }}">Reguler</span>
+                                </div>
+                                <span class="inline-flex items-center rounded-lencana px-2 py-0.5 text-[11px] font-medium
+                                      {{ $targetReguler ? 'bg-utama-700 text-white' : 'bg-netral-200 text-netral-600' }}">
+                                    {{ number_format($countReguler) }} siswa
+                                </span>
+                            </div>
+                            <p class="ml-6 text-[12px] {{ $targetReguler ? 'text-utama-600' : 'text-netral-400' }}">
+                                Siswa aktif kategori Reguler
+                                @if ($entry_year) · Angkatan {{ $entry_year }} @endif
+                            </p>
+                        </label>
+
+                        {{-- Kartu Beasiswa --}}
+                        <label class="relative flex cursor-pointer flex-col gap-1 rounded-sedang border-2 p-4 transition-colors
+                               {{ $targetBeasiswa ? 'border-sukses bg-sukses-bg' : 'border-netral-300 bg-white hover:bg-netral-50' }}">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2">
+                                    <input type="checkbox" wire:model.live="targetBeasiswa"
+                                           class="rounded-kecil border-netral-500 text-sukses focus:ring-sukses">
+                                    <span class="text-[14px] font-semibold {{ $targetBeasiswa ? 'text-sukses' : 'text-netral-700' }}">Beasiswa</span>
+                                </div>
+                                <span class="inline-flex items-center rounded-lencana px-2 py-0.5 text-[11px] font-medium
+                                      {{ $targetBeasiswa ? 'bg-sukses text-white' : 'bg-netral-200 text-netral-600' }}">
+                                    {{ number_format($countBeasiswa) }} siswa
+                                </span>
+                            </div>
+                            <p class="ml-6 text-[12px] {{ $targetBeasiswa ? 'text-sukses' : 'text-netral-400' }}">
+                                Siswa aktif kategori Beasiswa
+                                @if ($entry_year) · Angkatan {{ $entry_year }} @endif
+                            </p>
+                        </label>
+                    </div>
+                    @if (! $targetReguler && ! $targetBeasiswa)
+                        <p class="mt-2 flex items-center gap-1 text-[12px] text-bahaya">
+                            <x-icon name="exclamation" class="h-3.5 w-3.5" /> Pilih minimal satu kategori siswa.
+                        </p>
+                    @else
+                        @php $totalTarget = ($targetReguler ? $countReguler : 0) + ($targetBeasiswa ? $countBeasiswa : 0); @endphp
+                        <p class="mt-2 text-[12px] text-netral-500">
+                            Total sasaran: <span class="font-semibold text-netral-800">{{ number_format($totalTarget) }} siswa aktif</span>
+                        </p>
+                    @endif
                 </div>
             @endif
 
@@ -128,7 +179,7 @@
             @if ($bulk)
                 <div class="flex items-start gap-2 rounded-sedang border-l-4 border-peringatan bg-peringatan-bg px-4 py-3 text-[13px] text-peringatan">
                     <x-icon name="exclamation" class="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>Mode massal akan membuat tagihan untuk siswa aktif pada kategori yang dipilih. Siswa yang sudah memiliki tagihan dengan kombinasi jenis + periode yang sama akan dilewati.</span>
+                    <span>Mode massal akan membuat tagihan untuk siswa aktif pada kategori yang dipilih. Siswa yang sudah memiliki tagihan dengan kombinasi jenis + periode yang sama akan dilewati (idempoten).</span>
                 </div>
             @endif
 
@@ -138,7 +189,8 @@
                     Batal
                 </a>
                 <button type="submit"
-                        class="inline-flex items-center gap-2 rounded-kecil bg-utama-700 px-5 py-2 text-[13px] font-semibold text-white hover:bg-utama-900 transition-colors disabled:bg-netral-100 disabled:text-netral-400"
+                        @if ($bulk && ! $targetReguler && ! $targetBeasiswa) disabled @endif
+                        class="inline-flex items-center gap-2 rounded-kecil bg-utama-700 px-5 py-2 text-[13px] font-semibold text-white hover:bg-utama-900 transition-colors disabled:bg-netral-100 disabled:text-netral-400 disabled:cursor-not-allowed"
                         wire:loading.attr="disabled">
                     <svg wire:loading wire:target="save" class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>

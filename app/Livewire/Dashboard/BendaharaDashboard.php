@@ -33,8 +33,22 @@ class BendaharaDashboard extends Component
         $recentPayments = Payment::with(['invoice.student', 'submittedBy'])->latest()->limit(8)->get();
         $pendingVerifications = Payment::pending()->with(['invoice.student', 'invoice.paymentType', 'submittedBy'])->latest()->limit(6)->get();
 
-        // PRD v1.5 F02/F14: Riwayat Aktivitas (10 terbaru dari audit trail)
-        $activityLogs = ActivityLog::with('user')->latest()->limit(10)->get();
+        // PRD v1.5 F02/F14: Riwayat Aktivitas — hanya aktivitas keuangan (10 terbaru).
+        // Filter mencakup: pembayaran, transaksi, tagihan, verifikasi, ekspor.
+        // Dikecualikan: login, logout, register, perubahan data master (siswa, kelas, dll.)
+        $financialActivities = [
+            'create_invoice', 'generate_invoices',
+            'create_transaction', 'create_spp_draft', 'update_transaction',
+            'post_transaction', 'delete_transaction',
+            'submit_transfer', 'verify_transfer', 'reject_transfer', 'record_cash_payment',
+            'export_report', 'export_journal',
+            'propose_correction', 'approve_correction', 'reject_correction',
+        ];
+        $activityLogs = ActivityLog::with('user')
+            ->whereIn('activity', $financialActivities)
+            ->latest()
+            ->limit(10)
+            ->get();
 
         // Monthly income chart (last 6 months) — SQLite-compatible
         $driver = DB::getDriverName();

@@ -1,12 +1,25 @@
 <div>
     {{-- Filter periode --}}
-    <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <input wire:model.live.debounce.300ms="dateFrom" type="date" title="Dari tanggal"
-               class="w-full rounded-kecil border border-netral-500 px-3 py-2 text-[13px] focus:border-2 focus:border-informasi focus:outline-none sm:w-44">
-        <span class="hidden items-center text-netral-400 sm:flex">s/d</span>
-        <input wire:model.live.debounce.300ms="dateTo" type="date" title="Sampai tanggal"
-               class="w-full rounded-kecil border border-netral-500 px-3 py-2 text-[13px] focus:border-2 focus:border-informasi focus:outline-none sm:w-44">
-        <p class="text-[12px] text-netral-500">Hanya transaksi yang sudah diposting yang tampil di jurnal.</p>
+    <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <input wire:model.live.debounce.300ms="dateFrom" type="date" title="Dari tanggal"
+                   class="w-full rounded-kecil border border-netral-500 px-3 py-2 text-[13px] focus:border-2 focus:border-informasi focus:outline-none sm:w-44">
+            <span class="hidden items-center text-netral-400 sm:flex">s/d</span>
+            <input wire:model.live.debounce.300ms="dateTo" type="date" title="Sampai tanggal"
+                   class="w-full rounded-kecil border border-netral-500 px-3 py-2 text-[13px] focus:border-2 focus:border-informasi focus:outline-none sm:w-44">
+            <p class="text-[12px] text-netral-500">Hanya transaksi yang sudah diposting yang tampil di jurnal.</p>
+        </div>
+        {{-- Tombol ekspor (PRD v1.5 F10) --}}
+        <div class="flex gap-2 shrink-0">
+            <a href="{{ route('journals.export.pdf', array_filter(['from' => $dateFrom, 'to' => $dateTo])) }}"
+               class="inline-flex items-center gap-1.5 rounded-kecil border border-netral-500 bg-white px-3 py-2 text-[13px] font-semibold text-netral-700 hover:bg-netral-50 transition-colors">
+                <x-icon name="document-arrow-down" class="h-4 w-4" /> PDF
+            </a>
+            <a href="{{ route('journals.export.excel', array_filter(['from' => $dateFrom, 'to' => $dateTo])) }}"
+               class="inline-flex items-center gap-1.5 rounded-kecil border border-utama-700 bg-white px-3 py-2 text-[13px] font-semibold text-utama-700 hover:bg-utama-50 transition-colors">
+                <x-icon name="download" class="h-4 w-4" /> Excel
+            </a>
+        </div>
     </div>
 
     {{-- Tabel Jurnal Umum format baku (PRD v1.5 F10) --}}
