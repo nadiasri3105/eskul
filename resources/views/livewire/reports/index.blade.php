@@ -17,6 +17,7 @@
             </div>
         </div>
         <div class="flex gap-2">
+            @if (! $readOnly)
             <a href="{{ route('reports.financial.pdf', array_filter(['ay' => $filterAy, 'month' => $filterMonth])) }}"
                class="inline-flex items-center justify-center gap-2 rounded-kecil border border-netral-500 bg-white px-4 py-2 text-[13px] font-semibold text-netral-700 hover:bg-netral-50 transition-colors">
                 <x-icon name="document-arrow-down" class="h-4 w-4" /> Unduh PDF
@@ -25,6 +26,7 @@
                class="inline-flex items-center justify-center gap-2 rounded-kecil border border-utama-700 bg-white px-4 py-2 text-[13px] font-semibold text-utama-700 hover:bg-utama-50 transition-colors">
                 <x-icon name="download" class="h-4 w-4" /> Ekspor Excel
             </a>
+            @endif
         </div>
     </div>
 

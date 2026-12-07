@@ -1,4 +1,19 @@
 <div>
+    {{-- Tombol aksi cepat --}}
+    <div class="mb-5 flex flex-wrap gap-2">
+        <a href="{{ route('kepala.approval.index') }}"
+           class="inline-flex items-center gap-2 rounded-kecil bg-utama-700 px-4 py-2 text-[13px] font-semibold text-white hover:bg-utama-900 transition-colors">
+            <x-icon name="check-badge" class="h-4 w-4" /> Approval
+            @if ($pendingApprovals > 0)
+                <span class="rounded-lencana bg-white px-2 py-0.5 text-[11px] font-bold text-utama-700">{{ $pendingApprovals }}</span>
+            @endif
+        </a>
+        <a href="{{ route('kepala.reports.index') }}"
+           class="inline-flex items-center gap-2 rounded-kecil border border-utama-700 bg-white px-4 py-2 text-[13px] font-semibold text-utama-700 hover:bg-utama-50 transition-colors">
+            <x-icon name="chart-bar" class="h-4 w-4" /> Laporan
+        </a>
+    </div>
+
     {{-- Info tahun ajaran aktif --}}
     @if ($ay)
         <p class="mb-4 text-[12px] text-netral-500">

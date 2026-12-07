@@ -319,11 +319,12 @@ class RbacTest extends TestCase
             ->assertOk();
     }
 
-    public function test_kepala_can_access_income_report(): void
+    public function test_kepala_can_access_reports_index(): void
     {
         $s = $this->setUpSchool();
+        // PRD v1.5 F17: Kepala hanya punya menu Laporan (index), bukan income/arrears/statistics.
         $this->actingAs($s['kepala'])
-            ->get(route('kepala.reports.income'))
+            ->get(route('kepala.reports.index'))
             ->assertOk();
     }
 

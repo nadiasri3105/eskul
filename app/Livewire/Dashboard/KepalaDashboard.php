@@ -5,6 +5,7 @@ namespace App\Livewire\Dashboard;
 use App\Models\AcademicYear;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\ReversalRequest;
 use App\Models\Student;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -26,6 +27,8 @@ class KepalaDashboard extends Component
         $paymentPct = $totalInvoices > 0 ? round($totalPaid / $totalInvoices * 100, 1) : 0;
         $transactionCount = Payment::verified()->count();
 
+        $pendingApprovals = ReversalRequest::pending()->count();
+
         // Monthly verified income for the current academic year (for trend chart)
         $driver = \Illuminate\Support\Facades\DB::getDriverName();
         $yearExpr  = $driver === 'sqlite' ? "strftime('%Y', payment_date)" : 'YEAR(payment_date)';
@@ -41,7 +44,7 @@ class KepalaDashboard extends Component
 
         return view('livewire.dashboard.kepala', compact(
             'ay', 'totalInvoices', 'totalPaid', 'arrears', 'studentCount',
-            'paymentPct', 'transactionCount', 'monthlyIncome'
+            'paymentPct', 'transactionCount', 'pendingApprovals', 'monthlyIncome'
         ));
     }
 }

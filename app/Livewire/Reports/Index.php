@@ -12,6 +12,7 @@ use Livewire\WithPagination;
 /**
  * Fase 4A (PRD v1.4 F11) — Laporan Tagihan.
  * Filter hanya Tahun Ajaran dan Bulan (kelas, jenis, status dihapus).
+ * PRD v1.5 F17: Kepala Sekolah bisa lihat tapi tidak bisa ekspor (readOnly).
  */
 #[Layout('layouts.app', ['title' => 'Laporan Tagihan'])]
 class Index extends Component
@@ -20,6 +21,8 @@ class Index extends Component
 
     public ?int $filterAy = null;
     public string $filterMonth = '';
+    /** True = tampilan read-only (Kepala Sekolah). */
+    public bool $readOnly = false;
 
     public function mount(): void
     {

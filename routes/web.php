@@ -122,6 +122,9 @@ Route::middleware(['auth', 'role:bendahara'])->group(function () {
 
     // Ekspor laporan tagihan — Excel (.xlsx); CSV dihapus (PRD v1.4 F11).
     Route::get('/reports/invoices/export', [\App\Http\Controllers\ReportExportController::class, 'invoices'])->name('reports.invoices.export');
+
+    // Jurnal Pembalik (PRD v1.5 F16)
+    Route::get('/reversals', \App\Livewire\Reversals\Index::class)->name('reversals.index');
 });
 
 // Laporan keuangan — PDF (hanya transaksi Diposting, PRD v1.4 F10/F11).
@@ -147,16 +150,15 @@ Route::middleware(['auth', 'role:wali'])->prefix('wali')->name('wali.')->group(f
 
 /*
 |--------------------------------------------------------------------------
-| Kepala Sekolah routes (read-only)
+| Kepala Sekolah routes — PRD v1.5 F17: hanya Dashboard, Approval, Laporan
 |--------------------------------------------------------------------------
 */
 Route::middleware(['auth', 'role:kepala_sekolah'])->group(function () {
-    Route::get('/kepala/dashboard',   KepalaDashboard::class)->name('dashboard.kepala');
+    Route::get('/kepala/dashboard', KepalaDashboard::class)->name('dashboard.kepala');
 
-    // Kepala has read-only access to all report pages (same controllers, shared routes).
-    // Reports are defined under bendahara above; kepala has its own prefix to avoid name collision.
-    Route::get('/kepala/reports',            \App\Livewire\Reports\Index::class)->name('kepala.reports.index');
-    Route::get('/kepala/reports/income',     \App\Livewire\Reports\Income::class)->name('kepala.reports.income');
-    Route::get('/kepala/reports/arrears',    \App\Livewire\Reports\Arrears::class)->name('kepala.reports.arrears');
-    Route::get('/kepala/reports/statistics', \App\Livewire\Reports\Statistics::class)->name('kepala.reports.statistics');
+    // Approval: Jurnal Pembalik + RKAS placeholder (PRD v1.5 F17)
+    Route::get('/kepala/approval', \App\Livewire\Kepala\Approval::class)->name('kepala.approval.index');
+
+    // Laporan: read-only (PRD v1.5 F17 — tanpa ekspor)
+    Route::get('/kepala/reports', \App\Livewire\Reports\Index::class)->name('kepala.reports.index');
 });

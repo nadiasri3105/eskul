@@ -21,8 +21,9 @@ $navByRole = [
         ['route' => 'invoices.index',       'label' => 'Tagihan',            'icon' => 'document-text','match' => 'invoices.*'],
         ['route' => 'verifications.index',  'label' => 'Verifikasi Transfer','icon' => 'check-badge',  'match' => 'verifications.*'],
         ['route' => 'transactions.index',   'label' => 'Input Transaksi',    'icon' => 'pencil-square','match' => 'transactions.*'],
-        ['route' => 'journals.index',       'label' => 'Jurnal Umum',      'icon' => 'clipboard-list','match' => 'journals.*'],
-        ['route' => 'ledger.index',         'label' => 'Buku Besar',        'icon' => 'book-open',    'match' => 'ledger.*'],
+        ['route' => 'journals.index',       'label' => 'Jurnal Umum',        'icon' => 'clipboard-list','match' => 'journals.*'],
+        ['route' => 'reversals.index',      'label' => 'Jurnal Pembalik',    'icon' => 'arrow-path',    'match' => 'reversals.*'],
+        ['route' => 'ledger.index',         'label' => 'Buku Besar',         'icon' => 'book-open',    'match' => 'ledger.*'],
         ['route' => 'reports.index',        'label' => 'Laporan',            'icon' => 'chart-bar',    'match' => 'reports.*'],
         ['route' => 'activity-logs.index',  'label' => 'Riwayat Aktivitas',  'icon' => 'clock',        'match' => 'activity-logs.*'],
     ],
@@ -34,9 +35,7 @@ $navByRole = [
     ],
     'kepala_sekolah' => [
         ['route' => 'dashboard.kepala',         'label' => 'Dashboard', 'icon' => 'home',       'match' => 'dashboard.kepala'],
-        ['route' => 'kepala.reports.income',    'label' => 'Penerimaan','icon' => 'banknotes',  'match' => 'kepala.reports.income*'],
-        ['route' => 'kepala.reports.arrears',   'label' => 'Tunggakan', 'icon' => 'exclamation','match' => 'kepala.reports.arrears*'],
-        ['route' => 'kepala.reports.statistics','label' => 'Statistik', 'icon' => 'chart-pie',  'match' => 'kepala.reports.statistics*'],
+        ['route' => 'kepala.approval.index',    'label' => 'Approval',  'icon' => 'check-badge','match' => 'kepala.approval*'],
         ['route' => 'kepala.reports.index',     'label' => 'Laporan',   'icon' => 'chart-bar',  'match' => 'kepala.reports.index*'],
     ],
 ];
